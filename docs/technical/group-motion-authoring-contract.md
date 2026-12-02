@@ -148,9 +148,7 @@ Transaction(
         CreateGroupTransformTrackChange(
             "track:group-x", "group:<64-hex>", "translate.x", 24, "linear"
         ),
-        AddKeyframeChange(
-            "track:group-x", "keyframe:group-x:0000", 0, 40
-        ),
+        AddKeyframeChange("track:group-x", "keyframe:group-x:0000", 0, 40),
     ),
     "Studio create group transform track",
 )
