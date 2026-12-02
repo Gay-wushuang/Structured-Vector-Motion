@@ -6,7 +6,8 @@
 
 | 对象 | 2026-12-02 核对 |
 | --- | --- |
-| 上游 `main` / 策划分支起点 | `aae591d3b67c8dd8452e7305398a52b5e9a4d400`，#5–#9 已合并。#9 含稀疏观测和 Keyframe 候选的 Core/Adapter 变化，已在基线内，R5 复用现有手工创作命令。 |
+| 固定策划分支起点 | `aae591d3b67c8dd8452e7305398a52b5e9a4d400`，#5–#9 已合并。#9 含稀疏观测和 Keyframe 候选的 Core/Adapter 变化，已在基线内，R5 复用现有手工创作命令。 |
+| 上游最新 `main` | `c059a1dd2376def9039fa9e3e312991f733328c3`，沿固定起点合并了 #13 的项目治理文档，生产代码、Schema 和测试差异均为空。固定策划及集成起点继续用于 R5。 [PR #13](https://github.com/Gay-wushuang/Structured-Vector-Motion/pull/13) |
 | [PR #10](https://github.com/Gay-wushuang/Structured-Vector-Motion/pull/10) | 开放，`codex/r4-group-motion-integration` @ `0ab30d6503bf25fa083feb76c6b015acddc75c4c`。基线 main 为其祖先。四格 [push CI #230](https://github.com/Gay-wushuang/Structured-Vector-Motion/actions/runs/46813696200) 和 [PR CI #231](https://github.com/Gay-wushuang/Structured-Vector-Motion/actions/runs/46815404051) 通过。 |
 | [PR #11](https://github.com/Gay-wushuang/Structured-Vector-Motion/pull/11) | 草稿，`docs/svm-r4-status-cleanup` @ `7702e9217829aadf5aecf9acc6ea91950a365e34`。它刷新上游 Motion/C 状态，与本页只有状态描述重叠。交原文档负责人同步 R4 BLOCKED。专用契约走 R5-002。[CI #234](https://github.com/Gay-wushuang/Structured-Vector-Motion/actions/runs/46819283928) |
 | [PR #12](https://github.com/Gay-wushuang/Structured-Vector-Motion/pull/12) | 草稿，`test/svm-armor-unicode-path` @ `3fa094498ed52716b1be6b7dca71005d8ca3c142`。Windows 非 ASCII 目录下 Armor 测试 PNG 读回，单独由测试/维护者处理。[CI #236](https://github.com/Gay-wushuang/Structured-Vector-Motion/actions/runs/46820254568) |
@@ -33,7 +34,7 @@
 
 若产品需要用户通过正常工程文件配置这两项拒绝，单立审批。范围包括公开 Schema 动作枚举、Core Policy 接受词表与意图对应、Group ID 和未来 Track ID 的 target/通配表示与授权精度、旧版读写和迁移、与已有权限兼容及失败关闭、正常 `open → preview` 的 403 端到端门禁。
 
-文档线只修订 #10 所含技术契约，并保留归档痕迹。策划交接已发至 TRAE CN「文档线」。待核对文档分支确切提交 SHA、两份文件的差异及上述四项验收，策划签收该 SHA 后再同步实践与独立 CI。R4 冻结 SHA 与 R5 文档 SHA 独立登记。
+2026-12-02 策划线签收 R5-002 文档提交 **`4c68db05a8716be4086baee6d8ccb4811da8e661`** 的 `docs/technical/group-motion-authoring-r1-frozen.md` §7，作为实践及独立 CI 的同一合同。原 R4 冻结稿继续约束 §7 未增补的部分。文档线保留既有历史，归档草案已恢复为 #10 的版本。复核确认仅有冻结契约文字净变更。全区间保守界覆盖实际组合变换、成员几何、渲染与重开取景，scale 端点为正或少量采样不足以通过。
 
 ## 4. 五线台账与交接
 
@@ -47,21 +48,21 @@
 
 ## 5. 集成、门禁与独立跟踪
 
-本地 `codex/r5-group-motion-hardening-integration` 从 `0ab30d6503bf25fa083feb76c6b015acddc75c4c` 建立。起点已含 R4 实践、独立测试和冻结稿。R5 文档、实践、独立测试各自保留原分支及完整 SHA，待收齐时记录实际纳入的提交与整合 HEAD，对重复祖先或已在 #10 的内容逐路径去重。起点不是 R5 修复候选通过记录。
+本地 `codex/r5-group-motion-hardening-integration` 从 `0ab30d6503bf25fa083feb76c6b015acddc75c4c` 建立。起点已含 R4 实践、独立测试和冻结稿。R5 文档、实践、独立测试各自保留原分支及完整 SHA，记录实际纳入的提交与整合 HEAD，对重复祖先或已在 #10 的内容逐路径去重。起点不是 R5 修复候选通过记录。
 
 | 集成证据 | 当前登记 |
 | --- | --- |
-| R5 文档及策划签收 SHA | 待文档提交 |
-| R5 实践 SHA | 待文档签收后实施 |
-| R5 独立测试 SHA | 待文档签收并验证实践提交 |
-| 集成分支 HEAD | `0ab30d6503bf25fa083feb76c6b015acddc75c4c`，固定起点 |
+| R5 文档及策划签收 SHA | `4c68db05a8716be4086baee6d8ccb4811da8e661`，§7 技术签收，已快进纳入本地集成分支 |
+| R5 实践 SHA | 待实践交付 |
+| R5 独立测试 SHA | 待 CI 提交和验证实践候选 |
+| 本地集成分支 HEAD | `4c68db05a8716be4086baee6d8ccb4811da8e661`，目前仅纳入文档，固定起点仍为 `0ab30d6503bf25fa083feb76c6b015acddc75c4c` |
 | R5 同一候选四格 CI / 审查 | 待整合并复测 |
 
 1. 由候选精确 HEAD 的 push CI 在 Ubuntu/Windows × Python 3.11/3.12 四格执行全量 unittest、Armor 研究测试、Ruff format/lint、Pyright、CLI/Golden 冒烟。另核对 JavaScript、业务浏览器流程和冻结的修订/SVG 证据。PR CI 如执行合并快照，独立保存实际 checkout SHA、父提交及每项 run/job 链接，区分失败、跳过和未运行。
 2. 用 Demo 001、Spec 31 夹具和相应浏览器工作副本复验四通道 tick 0 原子建轨、两种已有 easing、预览取消、过期冲突、撤销重做和保存重开。保持 Golden A/B、M/N/O、旧 Editor、Studio / Phase 1、普通与锚定 Proposal、片段预览和 accepted FINAL 导出。
 3. 审查线在 CI 所测的同一 R5 候选上重跑阻断及回归，并给出 PASS / CHANGES_REQUIRED / BLOCKED。HEAD 或上游基线变化后重新核对受影响证据。维护者持完整证据决定是否更新并合并 #10。
 
-独立跟踪项包括 #11 状态页、#12 Unicode 路径、公开权限配置审批及 Phase 1 工程重开的既有配套包边界。#12 若先进入上游，只按正式合并提交更新后续基线。C R1-002 保持 DRAFT，C G1 的正式冻结证据与 Phase 1 D1 分开验收。原 #9 稀疏观测及候选推广工作走自己的证据路径。
+独立跟踪项包括 #11 状态页、#12 Unicode 路径、公开权限配置审批及 Phase 1 工程重开的既有配套包边界。#12 若先进入上游，只按正式合并提交更新后续基线。C R1-002 保持 DRAFT，C G1 的正式冻结证据与 Phase 1 D1 分开验收。原 #9 稀疏观测及候选推广工作走自己的证据路径。#13 的项目路线与 RACI 为另行审批的草案，#14（`39e139b373cbe78df452372a66074a5c26fc33b1`）是开放的 AGENTS.md 变更，单独跟踪领域 Demo 与跨域顺序。Motion Studio 的 R4 修复无需另建 Demo 或等待三域集成。 [PR #14](https://github.com/Gay-wushuang/Structured-Vector-Motion/pull/14)
 
 ## 6. #10 合并后排程
 
