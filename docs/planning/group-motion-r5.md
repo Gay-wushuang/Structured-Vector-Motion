@@ -1,6 +1,6 @@
 # SVM R5 · Group Motion 收口与后续调度
 
-**R4 状态为 BLOCKED。** 2026-12-02 在 PR #10 精确 HEAD 上经正常 Studio HTTP 入口复测四项阻断。原候选四格 CI 和 32 项 Group 专项通过。2026-12-03 已核实 R5 整合候选四格通过，仍待同一整合提交的独立审查。维护者在审查结论就绪后决定是否纳入及合并 #10。Motion Studio 保持最高优先级。
+R5 整合候选 `71f62f3` 的四项修复均通过独立复验。2026-12-03 已将同一提交快进同步到 PR #10，候选和合并检查见第 5 节。维护者依据完整审查和 CI 决定是否合并 #10。Motion Studio 保持最高优先级。
 
 ## 1. 固定基线与并行 PR
 
@@ -8,7 +8,7 @@
 | --- | --- |
 | 固定策划分支起点 | `aae591d3b67c8dd8452e7305398a52b5e9a4d400`，#5–#9 已合并。#9 含稀疏观测和 Keyframe 候选的 Core/Adapter 变化，已在基线内，R5 复用现有手工创作命令。 |
 | 上游最新 `main` | `c059a1dd2376def9039fa9e3e312991f733328c3`，沿固定起点合并了 #13 的项目治理文档，生产代码、Schema 和测试差异均为空。固定策划及集成起点继续用于 R5。 [PR #13](https://github.com/Gay-wushuang/Structured-Vector-Motion/pull/13) |
-| [PR #10](https://github.com/Gay-wushuang/Structured-Vector-Motion/pull/10) | 开放，`codex/r4-group-motion-integration` @ `0ab30d6503bf25fa083feb76c6b015acddc75c4c`。基线 main 为其祖先。四格 [push CI #230](https://github.com/Gay-wushuang/Structured-Vector-Motion/actions/runs/46813696200) 和 [PR CI #231](https://github.com/Gay-wushuang/Structured-Vector-Motion/actions/runs/46815404051) 通过。 |
+| [PR #10](https://github.com/Gay-wushuang/Structured-Vector-Motion/pull/10) | 开放，`codex/r4-group-motion-integration` 已从固定起点 `0ab30d6503bf25fa083feb76c6b015acddc75c4c` 快进至 R5 整合候选 `71f62f3fd265a0c5ed1a378d60746be6989338d5`。固定起点的 [push CI #230](https://github.com/Gay-wushuang/Structured-Vector-Motion/actions/runs/46813696200) 和 [PR CI #231](https://github.com/Gay-wushuang/Structured-Vector-Motion/actions/runs/46815404051) 为历史证据。 |
 | [PR #11](https://github.com/Gay-wushuang/Structured-Vector-Motion/pull/11) | 草稿，`docs/svm-r4-status-cleanup` @ `7702e9217829aadf5aecf9acc6ea91950a365e34`。它刷新上游 Motion/C 状态，与本页只有状态描述重叠。交原文档负责人同步 R4 BLOCKED。专用契约走 R5-002。[CI #234](https://github.com/Gay-wushuang/Structured-Vector-Motion/actions/runs/46819283928) |
 | [PR #12](https://github.com/Gay-wushuang/Structured-Vector-Motion/pull/12) | 草稿，`test/svm-armor-unicode-path` @ `3fa094498ed52716b1be6b7dca71005d8ca3c142`。Windows 非 ASCII 目录下 Armor 测试 PNG 读回，单独由测试/维护者处理。[CI #236](https://github.com/Gay-wushuang/Structured-Vector-Motion/actions/runs/46820254568) |
 | R4 契约 | `b7b08236b3998094fc101af336f9b0fd44076899` 为 #10 祖先。四通道、tick 0、普通 Proposal 原子建轨，以及普通、锚定和片段预览边界继续有效。[冻结版](https://github.com/Gay-wushuang/Structured-Vector-Motion/blob/0ab30d6503bf25fa083feb76c6b015acddc75c4c/docs/technical/group-motion-authoring-r1-frozen.md) |
@@ -56,11 +56,13 @@
 | R5 实践 SHA | `f1b4cb550112a332b804f1daea086f59b0d80e74`，直接基于固定 #10，实践交付的 Windows 全量 542 项、Studio 38 项与 Armor 7 项通过 |
 | R5 独立测试 SHA | `d9f99661b643fab55eb47c3a065672efb893c607`，独立分支直接基于固定 #10，包含 14 项用例 |
 | 已发布集成 HEAD | `71f62f3fd265a0c5ed1a378d60746be6989338d5`，三条父提交分别保留文档、实施、独立测试，固定起点 `0ab30d6503bf25fa083feb76c6b015acddc75c4c` |
-| R5 同一候选四格 CI / 审查 | [push CI #241](https://github.com/Gay-wushuang/Structured-Vector-Motion/actions/runs/46895839908) 四格 PASS。2026-12-03 核对四份 checkout 日志均为完整集成 SHA `71f62f3fd265a0c5ed1a378d60746be6989338d5`。同 SHA 独立审查待交付。 |
+| R5 同一候选四格 CI / 审查 | [push CI #241](https://github.com/Gay-wushuang/Structured-Vector-Motion/actions/runs/46895839908) 四格 PASS。四份 checkout 日志均为完整集成 SHA `71f62f3fd265a0c5ed1a378d60746be6989338d5`。审查线在同一 SHA 独立通过 125 项聚焦测试并复验四项修复，当时以 #10 HEAD 仍旧、缺对应 PR CI 作出 BLOCKED。 |
 
 TRAE 额度用尽后，由策划会话接手测试工作树的未提交草稿，修正静态移动后的原位测试坐标，并独立在 Group 首帧 Proposal 的预览和显式接受入口验证真实 `add_keyframe` 运行时拒绝。相同 14 项用例在 #10 基线有 9 个失败断言（含子测试），实施 SHA 全通过。整合候选在本地 Windows 的全量 556 项通过，两个既有 Group 模块和新增模块合计 52 项通过，单列 Armor 7 项通过。Ruff format/lint、Pyright（以测试运行时为解释器）、JavaScript、CLI 和 Golden D 冒烟通过。Edge `158.0.4370.45` 在同一整合 SHA 走完 Demo 001 与 Spec 31 工作副本，验证四通道 tick 0、正常及极端 Scale、显式接受和固定取景下重开。浏览器记录的 FINAL SVG SHA-256 为 Demo 001 tick 24 `cfe97bf6cce024e1be8dc39a0d724abab407cec8bdba0a9692e803b5aa1be669`，及 Spec 31 tick 0 `8424fcf5a0617970f68b69458ab5ece4a3e3521f1a2cf7e52a642a0a9f91ab45`。独立审查继续由验收门禁跟踪。
 
-四格日志均记录 556 项全量与 7 项 Armor 研究测试为 OK，均为该集成分支的 push 作业。R5 对 #10 的 PR 合并快照尚无试验。2026-12-03 远端仍显示 #10 的 HEAD 为 `0ab30d6503bf25fa083feb76c6b015acddc75c4c`、main 为 `c059a1dd2376def9039fa9e3e312991f733328c3`。
+原整合分支的四格 push 作业各通过 556 项全量与 7 项 Armor 研究测试。#10 快进后复跑 52 项 Studio Group 专项，全数通过。上游 `main` 为 `c059a1dd2376def9039fa9e3e312991f733328c3`。GitHub 的 #10 合并测试快照 `830419c1f62e683694c4090d3163f811a51e5593` 的两个父提交分别为当前 `main` 和 `71f62f3`，并与本地核对的合并树一致。此次快进触发 [push CI #248](https://github.com/Gay-wushuang/Structured-Vector-Motion/actions/runs/47126515974) 和 [PR CI #249](https://github.com/Gay-wushuang/Structured-Vector-Motion/actions/runs/47126531834)。
+
+策划已签收 §7。文档草稿 [#15](https://github.com/Gay-wushuang/Structured-Vector-Motion/pull/15) 的 §8 仍单独待签收。审查新发现的 #9 推广轨道在 Studio 普通打开时因 `provenance.type` 被 Schema 拒绝，交原 #9 工作线跟踪。C R1-002 保持 DRAFT，Phase 1 D1 与 C G1 各自验收。
 
 | 平台 | Python 3.11 | Python 3.12 |
 | --- | --- | --- |
