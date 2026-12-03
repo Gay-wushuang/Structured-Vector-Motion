@@ -1,6 +1,6 @@
 # R5-004 · Group Motion 独立 CI 测试线验证说明
 
-日期 2026-12-03。本记录属 CI 测试线（R5-004），基线为 [PR #10](https://github.com/Gay-wushuang/Structured-Vector-Motion/pull/10) 固定 HEAD `0ab30d6503bf25fa083feb76c6b015acddc75c4c`，在独立工作树 `D:\codex\svm-r5-group-motion-tests` 的 `codex/r5-group-motion-tests` 分支执行。本线范围为独立测试和验证说明。TRAE CN / GLM-5.3 额度中断后，由 Codex（GPT-6.2 Sol）接手核验。
+日期 2026-12-03。本记录属 CI 测试线（R5-004），基线为 [PR #10](https://github.com/Gay-wushuang/Structured-Vector-Motion/pull/10) 固定 HEAD `0ab30d6503bf25fa083feb76c6b015acddc75c4c`，在独立工作树 `D:\codex\svm-r5-group-motion-tests` 的 `codex/r5-group-motion-tests` 分支执行。本线范围为独立测试和验证说明。TRAE CN / GLM-5.3 额度中断后，按用户确认使用 Codex（GPT-6.2 Sol）接手核验。
 
 ## 契约与基线
 
@@ -8,6 +8,7 @@
 | --- | --- |
 | 签收契约 | `4c68db05a8716be4086baee6d8ccb4811da8e661` 的 [group-motion-authoring-r1-frozen.md §7](https://github.com/Gay-wushuang/Structured-Vector-Motion/blob/4c68db05a8716be4086baee6d8ccb4811da8e661/docs/technical/group-motion-authoring-r1-frozen.md)（R1 冻结稿 + R5-002 增补） |
 | 策划签收记录 | `052933e864e7cb78fd59ee578454230b8773925c` 的 `docs/planning/group-motion-r5.md`，载明复现与门禁 |
+| 固定 main | `aae591d3b67c8dd8452e7305398a52b5e9a4d400` |
 | 测试基线 | `0ab30d6`（R4 实践候选 `43505eb` 已为其祖先；R4 两个 Group 测试模块随基线在位） |
 | 实践线提交 | `f1b4cb550112a332b804f1daea086f59b0d80e74` |
 | 独立测试提交 | `d9f99661b643fab55eb47c3a065672efb893c607`，直接基于固定 R4 候选 |
@@ -74,13 +75,16 @@
 | [Windows / Python 3.11](https://github.com/Gay-wushuang/Structured-Vector-Motion/actions/runs/46895839908/job/143511852021) | 556 通过 | 7 通过 | 0 |
 | [Windows / Python 3.12](https://github.com/Gay-wushuang/Structured-Vector-Motion/actions/runs/46895839908/job/143511852323) | 556 通过 | 7 通过 | 0 |
 
-PR #10 的分支 HEAD 仍为 `0ab30d6503bf25fa083feb76c6b015acddc75c4c`。同一整合候选的 PR merge CI 为 NOT RUN。整合分支的 push 结果独立登记，R4 保持 BLOCKED。
+PR #10 的分支 HEAD 为 `0ab30d6503bf25fa083feb76c6b015acddc75c4c`。历史 [PR CI #231](https://github.com/Gay-wushuang/Structured-Vector-Motion/actions/runs/46815404051) 四个作业实际 checkout 的测试合并提交均为 `ce1c6cde2e3fcbaaca5d15a4ebec9124d484c5b9`，各通过 536 项 unittest 和 7 项 Armor，跳过 0。[Ubuntu 3.11](https://github.com/Gay-wushuang/Structured-Vector-Motion/actions/runs/46815404051/job/143235654914) · [Ubuntu 3.12](https://github.com/Gay-wushuang/Structured-Vector-Motion/actions/runs/46815404051/job/143235654918) · [Windows 3.11](https://github.com/Gay-wushuang/Structured-Vector-Motion/actions/runs/46815404051/job/143235654900) · [Windows 3.12](https://github.com/Gay-wushuang/Structured-Vector-Motion/actions/runs/46815404051/job/143235654466)
+
+R5 整合候选的 PR merge CI 为 NOT RUN。#231 是 R4 的历史合并快照，#241 是 R5 精确整合 HEAD 的 push 记录，R4 保持 BLOCKED。
 
 本地 Windows / Python 3.12.10 对同一整合候选执行了以下命令。日志在 `D:/codex/svm-r5-repro/resume-20261202/`。
 
 | 命令 | 结果 |
 | --- | --- |
 | `python -m unittest discover -s tests -p test_studio_group_motion_r5.py -v` | 14 通过 |
+| `python -m unittest discover -s tests -p test_studio_group*.py -v` | 52 通过，含 14 项独立测试 |
 | `python -m unittest discover -s tests -v` | 556 通过 |
 | `python -m unittest -v research.studio-motion-reconstruction.test_armor_validation` | 7 通过 |
 | `python -m ruff format --check .`、`python -m ruff check .`、`python -m pyright`、`python -m compileall -q svm tests` | 退出 0 |
@@ -88,7 +92,22 @@ PR #10 的分支 HEAD 仍为 `0ab30d6503bf25fa083feb76c6b015acddc75c4c`。同一
 
 补充的 3 项本地 HTTP 检查另存为 `r5-continuation-probes.py` 和 `continuation-probes.log`，均通过。Undo/Redo 的求值、渲染故障均检查到同一 Runtime 对象、相同 Redo 路径和同一 pending 对象，公开状态、Document 和 DAG 保持，去除故障后 checkout 同一既有目标。另验证有活动预览时零轴移动返回 200 且不调用 commit，以及预览期间已接受 FINAL SVG 与候选 SVG 分离。补充检查属于本地证据，四格计数沿用实际 checkout 中的 14 项 R5 测试。
 
-浏览器实测使用同一整合候选启动的独立 Studio 实例。Tick 48 将卫星从 `(400, 346)` 横拖到约 `(510.08, 346)`，Revision 从 `55aceb224d80` 切到 `b87a3b75df0c`。撤销还原原坐标及原 Revision，重做还原横移后的同一个 Revision。四通道建轨、权限、过期与保存重开采用 HTTP 回归证据。浏览器的文件下载未单独复验。
+## 浏览器原始证据
+
+Codex Windows 内置浏览器，HTTP User-Agent 标识为 Chromium `158.0.0.0`，Studio 服务器运行于 Python `3.12.10`。服务器 checkout 为 `71f62f3fd265a0c5ed1a378d60746be6989338d5`。Demo 001 副本使用签收反例的 Signal Group 夹具，Spec 31 副本清空动画 Track 以逐条验证首帧。
+
+- **Demo 001**。浏览器在 Tick 24 提交 `7e307` Scale 预览，返回 400，随后普通 Scale 预览及取消仍在原 Revision。接受 Scale `2.5` 后，按 Tick 0 取景并在 Tick 24 下载 SVG，保存工程并从下载的文件重新打开后，以同一 viewBox 和 tick 再次下载。两份文件均标记 FINAL，且逐字节相同。
+- **锚定预览**。Demo 001 重开后，在 Tick 60 将既有 Group 位移 Y 由 `-0.02` 调整至 `0.03`。预览期间导出的 SVG 逐字节匹配已接受的响应，和候选 SVG 不同。接受后新 Revision 为 `revision:36d106a44692dbfeb3a6c15a7ecef13c7894924167607a51d93738aefb634735`，实际下载的 FINAL SVG 随之变化。
+- **Spec 31**。播放头位于 Tick 17 时，依次接受位移 X、位移 Y、旋转角度、正 Scale。每次建立一个新 Revision 和一条仅含 Tick 0 首帧的 Track，插值交替使用 `linear` 和 `ease-in-out`。撤销回到旋转提交，重做回到同一个 Scale 子 Revision。保存并重开下载的工程后，按同一 viewBox 和 Tick 17 下载的 FINAL SVG 逐字节相同。
+- **过期候选**。在第二个浏览器标签页取消普通建轨预览后，第一个标签页提交旧标识得到 409。刷新后仍是原 Revision，预览已清除。
+- **单轴与历史**。在整合候选的另一独立 Studio 实例中，Tick 48 将卫星沿 X 轴从 `(400, 346)` 横拖到约 `(510.08, 346)`。Revision 从 `55aceb224d80` 切到 `b87a3b75df0c`。撤销还原原坐标及原 Revision，重做还原拖动后的同一个 Revision。纵移、双轴、零轴和故障注入另由 HTTP 独立测试覆盖。
+
+| 固定采样 | 下载前 Revision（省略 `revision:` 前缀） | 重开 Revision（省略前缀） | 两份 FINAL SVG 的 SHA-256 |
+| --- | --- | --- | --- |
+| Demo 001 · Tick 24 | `496c2d26a07e1be9604bde18d7d925b1790bd2cac4d57c352bc2bbc626765bc9` | `488f50396f46d3bdf35efa389f61fc25e4ead7e86f49d3ba3c1c7abdc3d7d40a` | `204267e3a5c8934661a05e395f3ee1f24d851b509d1d3926d2d68a56bdc83321` |
+| Spec 31 · Tick 17 | `d758c32f0b74d95ba178006c8e754a4b003316a6f82035045d757ae2f67e0c63` | `20904fbe35d087b2c330e19dd118b427966c62cb43e0f7876a8527d4a78f57bb` | `00dc6b9ad84f8fbe4506a9ff9d514823f93e7ad036a52ff24c6b3cc61209a4dc` |
+
+本地证据目录 `D:/codex/svm-r5-repro/resume-20261202/browser-r5-codex/` 包含真实的 `browser-http.jsonl` 请求与响应、浏览器下载的工程和 SVG、`browser-validation.json` 校验结果及 `github-checkouts.json`。校验程序比对浏览器下载和原始响应的 FINAL SVG 字节，并核对保存文件内容与实际重开请求。
 
 ## 交付
 
