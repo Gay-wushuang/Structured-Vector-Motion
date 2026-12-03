@@ -309,6 +309,28 @@ class StudioGroupAuthoringTest(unittest.TestCase):
         self.assertEqual(self.state(), base)
         self.assertEqual(set(self.studio.store.revisions), {base["revision"]})
 
+    def test_public_open_rejects_both_runtime_permission_actions(self) -> None:
+        base, group_id = self.open_demo()
+        pending = self.action(CREATE, group_id=group_id, property="translate.x")
+        snapshot = self.studio_snapshot()
+        for action in ("create_group_transform_track", "add_keyframe"):
+            with self.subTest(action=action):
+                document = load_document(SPEC_EXAMPLE)
+                document["edit_permissions"] = [
+                    {
+                        "id": "permission:deny-authoring",
+                        "actor": "editor:studio",
+                        "effect": "deny",
+                        "actions": [action],
+                        "targets": ["*"],
+                    }
+                ]
+                rejected = self.action("open", document=document, status=400)
+                self.assertIn("edit_permissions", rejected["error"])
+                self.assertEqual(self.studio_snapshot(), snapshot)
+                self.assertEqual(self.state(), pending)
+        self.assertEqual(self.studio.head, base["revision"])
+
     def test_first_keyframe_policy_denial_leaves_the_dag_intact(self) -> None:
         document = load_document(SPEC_EXAMPLE)
         document["animation"]["content"] = []
@@ -325,8 +347,18 @@ class StudioGroupAuthoringTest(unittest.TestCase):
         # runtime-valid snapshot, then exercise the real policy at the HTTP seam.
         with patch("svm.studio._validate_schema"):
             base = self.action("open", document=document)
-        self.action(CREATE, group_id=document["groups"][0]["id"], property="scale", status=403)
+        fields = {"group_id": document["groups"][0]["id"], "property": "scale"}
+        snapshot = self.studio_snapshot()
+        self.action(CREATE, **fields, status=403)
+        self.assertEqual(self.studio_snapshot(), snapshot)
         self.assertEqual(self.state(), base)
+        # Stage a candidate on that same snapshot to isolate the acceptance check.
+        with patch("svm.proposals.enforce_transaction_policies"):
+            pending = self.action(CREATE, **fields)
+        snapshot = self.studio_snapshot()
+        self.action("accept-preview", preview=pending["preview"]["id"], status=403)
+        self.assertEqual(self.studio_snapshot(), snapshot)
+        self.assertEqual(self.state(), pending)
         self.assertEqual(set(self.studio.store.revisions), {base["revision"]})
 
     def test_failed_acceptance_leaves_the_dag_and_candidate_intact(self) -> None:
@@ -345,8 +377,12 @@ class StudioGroupAuthoringTest(unittest.TestCase):
 
         # A create-specific rule is outside the frozen permission vocabulary.
         # Exercise denial propagation at the existing Proposal Policy seam.
+        snapshot = self.studio_snapshot()
         with patch("svm.proposals.enforce_transaction_policies", side_effect=deny_track):
+            self.action(CREATE, group_id=group_id, property="translate.x", status=403)
+            self.assertEqual(self.studio_snapshot(), snapshot)
             self.action("accept-preview", preview=preview_id, status=403)
+            self.assertEqual(self.studio_snapshot(), snapshot)
         self.assertEqual(self.state(), pending)
         self.assertEqual(set(self.studio.store.revisions), {base["revision"]})
 
