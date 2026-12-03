@@ -10,7 +10,13 @@ from typing import Any
 from unittest.mock import patch
 from xml.etree import ElementTree
 
-from svm import AddKeyframeChange, CreateGroupTransformTrackChange, Quality
+from svm import (
+    AddKeyframeChange,
+    CreateGroupTransformTrackChange,
+    Quality,
+    SetKeyframeValueChange,
+    SetOperationParameterChange,
+)
 from svm.change_authority import resolve_transaction_intents
 from svm.motion import MotionEvaluator
 from svm.policies import PolicyEnforcementError
@@ -588,6 +594,52 @@ class StudioGroupAuthoringTest(unittest.TestCase):
         self.action("track-keyframe", track=preview["track"], value=1e160, status=400)
         self.assertEqual(self.studio_snapshot(), snapshot)
         self.assertIn('data-svm-quality="FINAL"', self.state(48)["svg"])
+
+    def test_move_writes_only_the_changed_satellite_axes(self) -> None:
+        for tick, x, y, expected in (
+            (48, 510, 346, (SetKeyframeValueChange,)),
+            (48, 400, 400, (SetKeyframeValueChange,)),
+            (48, 510, 400, (SetKeyframeValueChange, SetKeyframeValueChange)),
+            (36, 516, 305.5, (AddKeyframeChange,)),
+        ):
+            with self.subTest(tick=tick, x=x, y=y):
+                base = self.action("demo")
+                store = self.studio.store
+                with patch.object(store, "commit", wraps=store.commit) as commit:
+                    moved = self.action("move", operation="op:satellite", tick=tick, x=x, y=y)
+                commit.assert_called_once()
+                changes = commit.call_args.args[1].changes
+                self.assertEqual(tuple(type(change) for change in changes), expected)
+                self.assertEqual(len(store.revisions), 2)
+                self.assertEqual(store.revisions[moved["revision"]].parent_ids, (base["revision"],))
+                self.assertEqual(
+                    moved["motionValues"], {"track:satellite-cx": x, "track:satellite-cy": y}
+                )
+
+    def test_move_static_axis_and_zero_axes_keep_transaction_granularity(self) -> None:
+        base, group_id = self.open_demo()
+        operation = next(
+            op
+            for op in base["document"]["construction"]["operations"]
+            if op["type"] == "CreateRectangle"
+        )
+        x, y = (operation["parameters"][prop] for prop in ("x", "y"))
+        store = self.studio.store
+        with patch.object(store, "commit", wraps=store.commit) as commit:
+            self.action("move", operation=operation["id"], x=x + 1, y=y)
+        commit.assert_called_once()
+        self.assertEqual(
+            commit.call_args.args[1].changes,
+            (SetOperationParameterChange(operation["id"], "x", x + 1),),
+        )
+        self.action("undo")
+        pending = self.action(CREATE, group_id=group_id, property="translate.x")
+        snapshot = self.studio_snapshot()
+        with patch.object(store, "commit", wraps=store.commit) as commit:
+            no_op = self.action("move", operation=operation["id"], x=float(x), y=float(y))
+        commit.assert_not_called()
+        self.assertEqual(no_op, pending)
+        self.assertEqual(self.studio_snapshot(), snapshot)
 
 
 if __name__ == "__main__":

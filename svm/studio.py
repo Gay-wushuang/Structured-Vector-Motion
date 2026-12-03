@@ -27,7 +27,7 @@ from .cli import _validate_schema
 from .editor_motion import DocumentEditorSession, StudioPreparedEdit
 from .editor_server import REPOSITORY_ROOT, MotionEditorHandler, _tick
 from .evaluator import Evaluator, Quality, canonical_bytes
-from .motion import MotionEvaluator, _sample_track
+from .motion import MotionEvaluator, _sample_track, canonical_motion_number
 from .operations import _geometry_bounds, get_operation_registry
 from .proposals import (
     AdapterRequest,
@@ -505,6 +505,8 @@ class Studio:
                 raise ValueError("当前 Python 缺少 SVG 解析所需的依赖，请使用启动脚本") from exc
         else:
             changes = self._changes(document, payload, tick)
+            if action == "move" and not changes:
+                return self.state(tick)
             identity = _digest(self.head, payload)
             proposal = Proposal(
                 f"proposal:studio:{identity}",
@@ -721,8 +723,23 @@ class Studio:
                 _position_parameters(operation["type"]), (payload["x"], payload["y"]), strict=True
             ):
                 target = {"operation": operation_id, "parameter": prop}
-                animated = any(track["target"] == target for track in animation.get("content", []))
-                changes += self._parameter(animation, operation, prop, value, tick, animated)
+                track = next(
+                    (track for track in animation.get("content", []) if track["target"] == target),
+                    None,
+                )
+                current = (
+                    _sample_track(track, tick)
+                    if track is not None
+                    else operation["parameters"][prop]
+                )
+                try:
+                    changed = canonical_motion_number(value) != canonical_motion_number(current)
+                except OverflowError as exc:
+                    raise ValueError("请输入有限数值") from exc
+                if changed:
+                    changes += self._parameter(
+                        animation, operation, prop, value, tick, track is not None
+                    )
             return changes
         return self._parameter(
             animation, operation, payload["property"], payload["value"], tick, action == "keyframe"
