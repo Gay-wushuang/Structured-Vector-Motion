@@ -1,6 +1,6 @@
 # SVM R5 · Group Motion 收口与后续调度
 
-**R4 状态为 BLOCKED。** 2026-12-02 在 PR #10 精确 HEAD 上经正常 Studio HTTP 入口复测四项阻断。现有四格 CI 和 32 项 Group 专项通过，均为原候选证据。R5 关闭四项后，由独立审查核对同一整合提交，维护者决定是否纳入及合并 #10。Motion Studio 保持最高优先级。
+**R4 状态为 BLOCKED。** 2026-12-02 在 PR #10 精确 HEAD 上经正常 Studio HTTP 入口复测四项阻断。原候选四格 CI 和 32 项 Group 专项通过。2026-12-03 已核实 R5 整合候选四格通过，仍待同一整合提交的独立审查。维护者在审查结论就绪后决定是否纳入及合并 #10。Motion Studio 保持最高优先级。
 
 ## 1. 固定基线与并行 PR
 
@@ -53,10 +53,20 @@
 | 集成证据 | 当前登记 |
 | --- | --- |
 | R5 文档及策划签收 SHA | `4c68db05a8716be4086baee6d8ccb4811da8e661`，§7 技术签收，已快进纳入本地集成分支 |
-| R5 实践 SHA | 待实践交付 |
-| R5 独立测试 SHA | 待 CI 提交和验证实践候选 |
-| 本地集成分支 HEAD | `4c68db05a8716be4086baee6d8ccb4811da8e661`，目前仅纳入文档，固定起点仍为 `0ab30d6503bf25fa083feb76c6b015acddc75c4c` |
-| R5 同一候选四格 CI / 审查 | 待整合并复测 |
+| R5 实践 SHA | `f1b4cb550112a332b804f1daea086f59b0d80e74`，直接基于固定 #10，实践交付的 Windows 全量 542 项、Studio 38 项与 Armor 7 项通过 |
+| R5 独立测试 SHA | `d9f99661b643fab55eb47c3a065672efb893c607`，独立分支直接基于固定 #10，包含 14 项用例 |
+| 已发布集成 HEAD | `71f62f3fd265a0c5ed1a378d60746be6989338d5`，三条父提交分别保留文档、实施、独立测试，固定起点 `0ab30d6503bf25fa083feb76c6b015acddc75c4c` |
+| R5 同一候选四格 CI / 审查 | [push CI #241](https://github.com/Gay-wushuang/Structured-Vector-Motion/actions/runs/46895839908) 四格 PASS。2026-12-03 核对四份 checkout 日志均为完整集成 SHA `71f62f3fd265a0c5ed1a378d60746be6989338d5`。同 SHA 独立审查待交付。 |
+
+TRAE 额度用尽后，由策划会话接手测试工作树的未提交草稿，修正静态移动后的原位测试坐标，并独立在 Group 首帧 Proposal 的预览和显式接受入口验证真实 `add_keyframe` 运行时拒绝。相同 14 项用例在 #10 基线有 9 个失败断言（含子测试），实施 SHA 全通过。整合候选在本地 Windows 的全量 556 项通过，两个既有 Group 模块和新增模块合计 52 项通过，单列 Armor 7 项通过。Ruff format/lint、Pyright（以测试运行时为解释器）、JavaScript、CLI 和 Golden D 冒烟通过。Edge `158.0.4370.45` 在同一整合 SHA 走完 Demo 001 与 Spec 31 工作副本，验证四通道 tick 0、正常及极端 Scale、显式接受和固定取景下重开。浏览器记录的 FINAL SVG SHA-256 为 Demo 001 tick 24 `cfe97bf6cce024e1be8dc39a0d724abab407cec8bdba0a9692e803b5aa1be669`，及 Spec 31 tick 0 `8424fcf5a0617970f68b69458ab5ece4a3e3521f1a2cf7e52a642a0a9f91ab45`。独立审查继续由验收门禁跟踪。
+
+四格日志均记录 556 项全量与 7 项 Armor 研究测试为 OK，均为该集成分支的 push 作业。R5 对 #10 的 PR 合并快照尚无试验。2026-12-03 远端仍显示 #10 的 HEAD 为 `0ab30d6503bf25fa083feb76c6b015acddc75c4c`、main 为 `c059a1dd2376def9039fa9e3e312991f733328c3`。
+
+| 平台 | Python 3.11 | Python 3.12 |
+| --- | --- | --- |
+| Ubuntu | [PASS](https://github.com/Gay-wushuang/Structured-Vector-Motion/actions/runs/46895839908/job/143511852252) | [PASS](https://github.com/Gay-wushuang/Structured-Vector-Motion/actions/runs/46895839908/job/143511851853) |
+| Windows | [PASS](https://github.com/Gay-wushuang/Structured-Vector-Motion/actions/runs/46895839908/job/143511852021) | [PASS](https://github.com/Gay-wushuang/Structured-Vector-Motion/actions/runs/46895839908/job/143511852323) |
+
 
 1. 由候选精确 HEAD 的 push CI 在 Ubuntu/Windows × Python 3.11/3.12 四格执行全量 unittest、Armor 研究测试、Ruff format/lint、Pyright、CLI/Golden 冒烟。另核对 JavaScript、业务浏览器流程和冻结的修订/SVG 证据。PR CI 如执行合并快照，独立保存实际 checkout SHA、父提交及每项 run/job 链接，区分失败、跳过和未运行。
 2. 用 Demo 001、Spec 31 夹具和相应浏览器工作副本复验四通道 tick 0 原子建轨、两种已有 easing、预览取消、过期冲突、撤销重做和保存重开。保持 Golden A/B、M/N/O、旧 Editor、Studio / Phase 1、普通与锚定 Proposal、片段预览和 accepted FINAL 导出。
