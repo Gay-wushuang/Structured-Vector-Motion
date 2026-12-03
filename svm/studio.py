@@ -41,6 +41,7 @@ from .revisions import (
     AppendSceneFragmentChange,
     Change,
     CreateTrackChange,
+    Revision,
     RevisionStore,
     SetKeyframeValueChange,
     SetOperationParameterChange,
@@ -370,6 +371,20 @@ class Studio:
         state.update(revision=revision.revision_id, undo=bool(revision.parent_ids), redo=False)
         return state
 
+    def _navigate(self, action: str, tick: int) -> dict[str, Any]:
+        def project(
+            document: dict[str, Any], scene: EvaluatedScene, revision: Revision, redo: bool
+        ) -> dict[str, Any]:
+            state = self._project(document, tick, scene, self.box)
+            state.update(revision=revision.revision_id, undo=bool(revision.parent_ids), redo=redo)
+            return state
+
+        try:
+            result = self.session.studio_navigate(tick, redo=action == "redo", project=project)
+        except OverflowError as exc:
+            raise ValueError("历史版本超出可渲染范围") from exc
+        return self.state(tick) if result is None else result
+
     def action(self, payload: dict[str, Any]) -> dict[str, Any]:
         revision = payload["revision"]
         if not isinstance(revision, str):
@@ -439,12 +454,8 @@ class Studio:
             self._render(scene, new_box)
             self.box = new_box
             return self.state(tick)
-        if action == "undo":
-            self.session.studio_undo()
-            return self.state(tick)
-        if action == "redo":
-            self.session.studio_redo()
-            return self.state(tick)
+        if action in {"undo", "redo"}:
+            return self._navigate(action, tick)
         if self.comparing and action != "track-keyframe":
             raise ValueError("受控视频示例仅支持修改已有运动轨道的关键帧数值")
         if action == "import":

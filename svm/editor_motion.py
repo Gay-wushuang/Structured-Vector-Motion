@@ -348,23 +348,35 @@ class DocumentEditorSession:
         self._studio_redo.clear()
         return revision
 
-    def studio_undo(self) -> None:
-        current = self.head
-        parents = self.store.revisions[current].parent_ids
-        if parents:
-            self._checkout_studio(parents[0])
-            self._studio_redo.append(current)
+    def studio_navigate(
+        self,
+        tick: int,
+        *,
+        redo: bool,
+        project: Callable[[dict[str, Any], EvaluatedScene, Revision, bool], dict[str, Any]],
+    ) -> dict[str, Any] | None:
+        if redo:
+            if not self._studio_redo:
+                return None
+            revision_id = self._studio_redo[-1]
+            history = self._studio_redo[:-1]
+        else:
+            parents = self.store.revisions[self.head].parent_ids
+            if not parents:
+                return None
+            revision_id = parents[0]
+            history = [*self._studio_redo, self.head]
+        document = self.store.get_document(revision_id)
+        runtime = self._build_runtime(document)
+        result = project(
+            document, runtime.scene(tick), self.store.revisions[revision_id], bool(history)
+        )
 
-    def studio_redo(self) -> None:
-        if self._studio_redo:
-            self._checkout_studio(self._studio_redo[-1])
-            self._studio_redo.pop()
-
-    def _checkout_studio(self, revision_id: str) -> None:
-        runtime = self._build_runtime(self.store.get_document(revision_id))
         self.store.checkout(revision_id)
         self._runtime = runtime
+        self._studio_redo = history
         self.studio_preview = None
+        return result
 
     def _require_studio_edit_head(self, proposal: Proposal) -> None:
         if proposal.base_revision_id != self.head:

@@ -12,6 +12,7 @@ from xml.etree import ElementTree
 
 from svm import AddKeyframeChange, CreateGroupTransformTrackChange, Quality
 from svm.change_authority import resolve_transaction_intents
+from svm.motion import MotionEvaluator
 from svm.policies import PolicyEnforcementError
 from svm.proposals import ProposalAcceptor
 from svm.studio import create_server
@@ -83,6 +84,25 @@ class StudioGroupAuthoringTest(unittest.TestCase):
             group for group in document["groups"] if "entity:signal-left" in group["members"]
         )
         return self.action("open", document=document), signal["id"]
+
+    def studio_snapshot(self) -> tuple[Any, ...]:
+        studio = self.studio
+        session = studio.session
+        motion = session.motion
+        return (
+            id(session),
+            id(session._runtime),
+            studio.head,
+            studio.store.get_document(studio.head),
+            dict(studio.store.revisions),
+            tuple(session._studio_redo),
+            id(session.studio_preview),
+            id(studio.pending_segment),
+            studio.guided_source,
+            studio.box,
+            dict(motion.frame_cache) if motion else None,
+            dict(motion.value_cache) if motion else None,
+        )
 
     def test_studio_scrubbing_retains_only_the_current_motion_sample(self) -> None:
         initial_svg = self.state(0)["svg"]
@@ -450,6 +470,42 @@ class StudioGroupAuthoringTest(unittest.TestCase):
         self.assertEqual(edited["svg"], anchored["svg"])
         self.assertEqual(edited["motionValues"][track["id"]], fields["value"])
         self.assertEqual(len(self.studio.store.revisions), 2)
+
+    def test_history_prepares_evaluation_and_projection_before_checkout(self) -> None:
+        base, group_id = self.open_demo()
+        fields = {"group_id": group_id, "property": "translate.x"}
+        pending = self.action(CREATE, **fields)
+        accepted = self.action("accept-preview", preview=pending["preview"]["id"])
+        track = next(
+            track
+            for track in base["document"]["animation"]["content"]
+            if track["target"] == {"group": group_id, "property": "translate.y"}
+        )
+        for action, target in (("undo", base), ("redo", accepted)):
+            with self.subTest(action=action):
+                if action == "undo":
+                    self.action(
+                        "preview-keyframe",
+                        track=track["id"],
+                        value=track["keyframes"][0]["value"] + 1,
+                    )
+                else:
+                    self.action(CREATE, **fields)
+                snapshot = self.studio_snapshot()
+                for owner, method in (
+                    (MotionEvaluator, "evaluate"),
+                    (self.studio, "_render"),
+                    (self.studio, "_project"),
+                ):
+                    with self.subTest(method=method):
+                        with patch.object(owner, method, side_effect=ValueError(method)):
+                            self.action(action, tick=18, status=400)
+                        self.assertEqual(self.studio_snapshot(), snapshot)
+                updated = self.action(action, tick=18)
+                self.assertEqual(updated["revision"], target["revision"])
+                self.assertEqual(updated["document"], target["document"])
+                self.assertIsNone(updated["preview"])
+                self.assertEqual(dict(self.studio.store.revisions), snapshot[4])
 
 
 if __name__ == "__main__":
