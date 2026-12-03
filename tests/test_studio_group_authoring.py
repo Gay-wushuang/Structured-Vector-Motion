@@ -15,7 +15,7 @@ from svm.change_authority import resolve_transaction_intents
 from svm.motion import MotionEvaluator
 from svm.policies import PolicyEnforcementError
 from svm.proposals import ProposalAcceptor
-from svm.studio import create_server
+from svm.studio import ACTOR, create_server
 
 ROOT = Path(__file__).resolve().parents[1]
 DEMO = ROOT / "demo/001-group-motion/scene.svm.json"
@@ -506,6 +506,88 @@ class StudioGroupAuthoringTest(unittest.TestCase):
                 self.assertEqual(updated["document"], target["document"])
                 self.assertIsNone(updated["preview"])
                 self.assertEqual(dict(self.studio.store.revisions), snapshot[4])
+
+    def test_scale_rejects_tick_24_counterexample_before_preview_and_accept(self) -> None:
+        document = load_document(DEMO)
+        group = next(
+            group for group in document["groups"] if "entity:signal-left" in group["members"]
+        )
+        group_id = group["id"]
+        group["transform"]["origin"] = [3, 0]
+        tracks = document["animation"]["content"]
+        tracks[:] = [
+            track for track in tracks if track["target"] != {"group": group_id, "property": "scale"}
+        ]
+        rotation = next(
+            track
+            for track in tracks
+            if track["target"] == {"group": group_id, "property": "rotation_degrees"}
+        )
+        for frame in rotation["keyframes"]:
+            frame["value"] = 0 if frame["tick"] == 0 else 45
+        self.action("open", document=document)
+        pending = self.action(CREATE, group_id=group_id, property="translate.x")
+        snapshot = self.studio_snapshot()
+        fields = {"group_id": group_id, "property": "scale"}
+        self.action(CREATE, **fields, value=7e307, tick=24, status=400)
+        self.assertEqual(self.studio_snapshot(), snapshot)
+        self.assertEqual(self.state(), pending)
+
+        # Model a candidate staged by the earlier implementation. Tick 24
+        # alone actually renders, so acceptance needs its own envelope check.
+        unsafe = self.studio.session.prepare_group_track(group_id, "scale", ACTOR, value=7e307)
+        self.studio._render(unsafe.scene(24), self.studio.box)
+        with self.assertRaises(ValueError):
+            self.studio._render(unsafe.scene(0), self.studio.box)
+        self.studio.session.set_studio_preview(unsafe)
+        snapshot = self.studio_snapshot()
+        self.action("accept-preview", preview=unsafe.preview_id, tick=24, status=400)
+        self.assertEqual(self.studio_snapshot(), snapshot)
+
+        valid = self.action(CREATE, **fields, value=2.5, tick=24)["preview"]
+        accepted = self.action("accept-preview", preview=valid["id"], tick=24)
+        box = self.studio.box
+        ticks = (0, 12, 24, 48)
+        svgs = [self.studio._render(self.studio.session.studio_scene(tick), box) for tick in ticks]
+        saved = json.loads(json.dumps(accepted["document"]))
+        self.action("open", document=saved)
+        reopened = [
+            self.studio._render(self.studio.session.studio_scene(tick), box) for tick in ticks
+        ]
+        self.assertEqual(reopened, svgs)
+
+    def test_scale_accounts_for_camera_keyframes_away_from_the_preview_tick(self) -> None:
+        document = load_document(SPEC_EXAMPLE)
+        group_id = document["groups"][0]["id"]
+        document["animation"]["semantics_version"] = "svm-motion@0.6"
+        document["animation"]["content"] = [
+            {
+                "id": "track:camera-scale",
+                "target": {"camera": "presentation", "property": "scale"},
+                "value_type": "number",
+                "interpolation": "ease-in-out",
+                "keyframes": [
+                    {"id": "keyframe:camera-start", "tick": 0, "value": 1},
+                    {"id": "keyframe:camera-end", "tick": 48, "value": 1e150},
+                ],
+            }
+        ]
+        document["presentation"]["camera"] = {
+            "position": [3, 0],
+            "scale": 1,
+            "rotation_degrees": 45,
+        }
+        self.action("open", document=document)
+        fields = {"group_id": group_id, "property": "scale"}
+        snapshot = self.studio_snapshot()
+        self.action(CREATE, **fields, value=1e160, status=400)
+        self.assertEqual(self.studio_snapshot(), snapshot)
+        preview = self.action(CREATE, **fields, value=2.5)["preview"]
+        self.action("accept-preview", preview=preview["id"])
+        snapshot = self.studio_snapshot()
+        self.action("track-keyframe", track=preview["track"], value=1e160, status=400)
+        self.assertEqual(self.studio_snapshot(), snapshot)
+        self.assertIn('data-svm-quality="FINAL"', self.state(48)["svg"])
 
 
 if __name__ == "__main__":

@@ -49,6 +49,7 @@ from .revisions import (
 )
 from .scene import EvaluatedScene, build_evaluated_scene
 from .studio_reference import DOCUMENT_ID, FRAME_PREFIX, StudioReference
+from .studio_scale import check_scale_envelope
 
 ASSETS = REPOSITORY_ROOT / "editor" / "studio"
 MAX_BODY = 2 * 1024 * 1024
@@ -352,16 +353,43 @@ class Studio:
         return {**preview, "track": scope.target, "keyframe": scope.parameter}
 
     def _show_preview(self, prepared: StudioPreparedEdit, tick: int) -> dict[str, Any]:
+        self._check_group_scale(prepared)
+        preview = self._preview_state(prepared, tick)
         state = self._project(
             self.store.get_document(self.head), tick, self.session.studio_scene(tick), self.box
         )
-        state["preview"] = self._preview_state(prepared, tick)
+        state["preview"] = preview
         self.session.set_studio_preview(prepared)
         return state
+
+    def _check_group_scale(self, prepared: StudioPreparedEdit) -> None:
+        created = prepared.group_track
+        if created is not None and created["property"] != "scale":
+            return
+        edited = {
+            change.track_id
+            for change in prepared.proposal.transaction.changes
+            if isinstance(change, SetKeyframeValueChange)
+        }
+        if created is None and not edited:
+            return
+        document = prepared.document
+        if created is None and not any(
+            track["id"] in edited
+            and track["target"].get("group")
+            and track["target"]["property"] == "scale"
+            for track in document.get("animation", {}).get("content", [])
+        ):
+            return
+        opening_scene = check_scale_envelope(document, prepared.scene)
+        # A Group Scale Track falls through to the normal opening-scene fit,
+        # including in the authored-segment path.
+        self._render(opening_scene, _fit(opening_scene))
 
     def _accept_edit(
         self, prepared: StudioPreparedEdit, tick: int, *, fit: bool = False
     ) -> dict[str, Any]:
+        self._check_group_scale(prepared)
         scene = prepared.scene(tick)
         box = _fit(scene) if fit else self.box
         # Prepare the accepted projection before allowing the Proposal to write a Revision.
