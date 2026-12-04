@@ -217,3 +217,85 @@ Studio 在预览 / 接受前对 Scale 做全区间校验；无法覆盖全部有
 | M2 | 双轴一次 Revision / 零轴 200 无 Revision | 符合粒度 |
 | T1 | tick 0 首帧原子 + 兼容 | 同 Transaction，普通/锚定/片段不受破坏 |
 | G1 | 门禁修正 | 交付仅约束文档；签收后 Studio/CI 可改，Core/Schema/插值冻结 |
+
+## 8. R5 请求与证据索引（DRAFT · 待策划签收本修订 SHA）
+
+本节基于 PR #10 的 `0ab30d6503bf25fa083feb76c6b015acddc75c4c`（固定 main
+`aae591d3b67c8dd8452e7305398a52b5e9a4d400`）。R4 冻结稿
+`b7b08236b3998094fc101af336f9b0fd44076899` 和已经策划签收的 §7
+`4c68db05a8716be4086baee6d8ccb4811da8e661` 继续适用。此处记录现有入口、R5
+验收判据和证据边界。固定 #10 只作基线，R5 通过证据来自独立实施与测试候选。
+[R5 策划签收与候选台账](https://github.com/Gay-wushuang/Structured-Vector-Motion/blob/11ca9c4/docs/planning/group-motion-r5.md)
+
+### 8.1 请求、响应和错误
+
+所有表内动作均由 `POST /api/action` 接收，附当前 `revision`，可附整数 `tick`
+（默认 0）。以下为动作特有字段；§2–4 的完整建轨示例与响应字段继续有效。
+
+| 请求 | 成功响应 | 错误及状态 |
+| --- | --- | --- |
+| `{"action":"open","document":{…}}` | 200，返回成功打开工程的 state；普通工程返回 tick 0。 | 非法工程 400，保留原会话和活动预览；过期 `revision` 409。 |
+| `{"action":"preview-create-group-track","group_id":"group:<existing-id>","property":"scale","value":2.5}` | 200，已接受 state 加上独立 `preview`。首帧按 §2 固定为 tick 0，响应的 tick 仍是取样位置。 | 无法证明 scale 安全或请求非法 400；任一 Change 的运行时 Policy 拒绝 403；过期 `revision` 409。 |
+| `{"action":"accept-preview","preview":"<current-preview-id>"}` | 200，原子接受同一 Proposal 的 Track 和 tick 0 Keyframe，返回新 Revision、已接受 state 和 `preview: null`。 | 验证、求值或投影失败 400；Policy 拒绝 403；过期 Revision 或合法格式但非当前、已消费、已失效的候选 409。均保留原状态。 |
+| `{"action":"clear-preview","preview":"<current-preview-id>"}` | 200，只取消指定的普通建轨候选。 | 普通候选指定字段缺失或标识格式非法 400；过期 Revision 或合法格式但非当前候选 409。 |
+| `{"action":"undo"}` / `{"action":"redo"}` | 200，到达已有 Revision 并返回其 state；没有可达目标时返回当前 state。 | 目标求值、渲染或响应投影准备失败 400，原会话完整保留；过期 Revision 409。 |
+| `{"action":"move","operation":"op:satellite","x":510,"y":346}` | 200，按 §8.3 只应用变化轴；无变化返回同一 Revision 的 state。 | 输入或操作非法 400；非空 Proposal 的 Policy 拒绝 403；过期 Revision 409。 |
+
+业务错误格式仍为 `{"error":"…"}`。400 表示请求或工程未通过验证，403 表示已到
+Proposal 权限边界而被拒绝（既有 HTTP 信任检查也可返回 403），409 表示已知身份过期
+或不匹配。错误文案不作为调用契约。活动预览包括候选标识及其原始 base。
+[Studio 正常动作](https://github.com/Gay-wushuang/Structured-Vector-Motion/blob/0ab30d6503bf25fa083feb76c6b015acddc75c4c/svm/studio.py) · [ProposalAcceptor](https://github.com/Gay-wushuang/Structured-Vector-Motion/blob/0ab30d6503bf25fa083feb76c6b015acddc75c4c/svm/proposals.py#L185)
+
+### 8.2 两项权限的配置与验证层
+
+普通 `open` 接收的是公开工程格式；先验证 `edit_permissions[*].actions[*]`，通过
+后才准备和发布替换会话。两个动作分别构造 deny 工程，均在 Schema 边界得到 400。
+这组测试使用正常 HTTP 入口且未禁用 Schema。专用 Phase 1 对照载入继续沿用它自己的
+受控验证路径。
+
+| 权限 | 公开工程 / Core 配置 | 运行时 403 证据 |
+| --- | --- | --- |
+| `create_group_transform_track` | 公开 Schema 与 `svm/policies.py` 的 Edit Permission 动作枚举均无此词。已注册 Change intent 为 `("create_group_transform_track", group_id, property_name)`。 | 运行正常 preview / accept HTTP 入口，在 Proposal Policy 层注入 deny，先断言真实 intent 再抛政策拒绝。该夹具证明已登记动作的拒绝传播。 [独立夹具](https://github.com/Gay-wushuang/Structured-Vector-Motion/blob/d9f99661b643fab55eb47c3a065672efb893c607/tests/test_studio_group_motion_r5.py#L367-L395) |
+| `add_keyframe` | 公开 Schema 无此词，Core 政策允许在运行时快照配置。首帧 intent 为 `("add_keyframe", track_id, keyframe_id)`；新 Track 的运行时拒绝夹具使用 `actor: "editor:studio"` 和 `targets: ["*"]`。 | 仅测试装载时绕过 Schema，真实 Core Policy 拒绝 preview。在单独的 accept 测试中临时放行准备，再以真实 Policy 拒绝有效候选的接受。 [独立夹具](https://github.com/Gay-wushuang/Structured-Vector-Motion/blob/d9f99661b643fab55eb47c3a065672efb893c607/tests/test_studio_group_motion_r5.py#L397-L418) |
+
+两段均经同一个 `ProposalAcceptor` 验证整份事务；任一项拒绝时不发布 Track 或
+Keyframe，head、Document、DAG、导航与既有 pending 保持原状。过期 Revision 或合法
+形态的失效候选用未注入 Policy 的 HTTP 用例独立验证 409。 [公开 Schema](https://github.com/Gay-wushuang/Structured-Vector-Motion/blob/0ab30d6503bf25fa083feb76c6b015acddc75c4c/schema/svm-document-v0.1.schema.json#L306-L332) · [Core Policy](https://github.com/Gay-wushuang/Structured-Vector-Motion/blob/0ab30d6503bf25fa083feb76c6b015acddc75c4c/svm/policies.py#L51-L153) · [已登记 intent](https://github.com/Gay-wushuang/Structured-Vector-Motion/blob/0ab30d6503bf25fa083feb76c6b015acddc75c4c/svm/change_authority.py#L376-L396) · [普通打开](https://github.com/Gay-wushuang/Structured-Vector-Motion/blob/d9f99661b643fab55eb47c3a065672efb893c607/tests/test_studio_group_motion_r5.py#L343-L365) · [冲突](https://github.com/Gay-wushuang/Structured-Vector-Motion/blob/d9f99661b643fab55eb47c3a065672efb893c607/tests/test_studio_group_motion_r5.py#L420-L446)
+
+### 8.3 历史、尺度与移动判定
+
+- **历史**。Undo/Redo 在锁内先从目标快照准备 Runtime、请求 tick 的求值、渲染和响应
+  投影，再一并发布 checkout、Runtime 与导航。可预见的准备错误不得改变 head、已接受
+  Document、Revision DAG（节点和父边）、撤销/重做路径或活动预览。移除故障后可用原
+  请求重试，到达同一既有 Revision。成功导航沿用原预览失效规则。
+- **尺度**。按 §7.3 已签收的 Studio 边界，在预览、更换活动候选或接受之前，证明当前
+  tick 及受影响的所有有效 tick 可求值和渲染，并覆盖保存后普通重开的取景和中间结果。
+  正且有限只满足 Core 前提。可采用覆盖组合变换、成员几何、Camera 和 SVG 取景的保守
+  界；证明不足即 400、无写入。保存读取当前已接受 Document，预览候选留在会话内。
+  用独立夹具复现 `7e307`：Demo 001 工作副本的 Signal Group origin 为 `[3,0]`，
+  移除既有 scale Track，旋转从 tick 0 的 0° 到 tick 18 的 45° 并保持。即使基线
+  tick 24 可预览，R5 仍因 tick 0 / 重开风险在预览时拒绝。正向对照 scale 2.5
+  在 0、12、24、48 取样；保存后用普通 `open` 重开，再固定相同 tick、viewBox 与
+  渲染选项核对 FINAL SVG。正常打开可重新取景。
+- **移动**。按请求 tick 的已接受有效坐标逐轴作规范化数值比较。横移只产生 x Change，
+  纵移只产生 y Change；两轴变化同属一个 Transaction、一个子 Revision；两轴不变
+  返回 200，无 Revision、历史或活动预览变化。每个变化轴按现有 Studio 行为使用静态
+  Operation 参数、现存关键帧值或区间内新 Keyframe。这里的轴是 `move` 的 Operation
+  坐标，Group translate 建轨仍走 §2。非空 Proposal 继续执行原权限和 Core 校验。
+
+### 8.4 可追溯验收
+
+| 条目 | 执行入口与证据 |
+| --- | --- |
+| 普通 open、运行时权限、过期冲突 | §8.2 四类证据分别记录。Schema 400 和迟到 409 走常规入口；Policy 403 标注夹具及注入点。 |
+| Undo/Redo 原子失败与重试 | HTTP `undo`、`redo` 分别注入求值和渲染失败，检查响应及 DAG，再移除故障重试；另用锚定预览验证失败后候选仍能接受。 [U1](https://github.com/Gay-wushuang/Structured-Vector-Motion/blob/d9f99661b643fab55eb47c3a065672efb893c607/tests/test_studio_group_motion_r5.py#L213-L276) |
+| 负向和正常 scale | HTTP 预览拒绝已知极值，旧预览仍可接受；正常建轨，经 `GET /api/state?tick=…`、序列化已接受 Document 和普通 `open`，对比固定取景 FINAL SVG。保存按钮来源以既有前端为准。 [S2/S3](https://github.com/Gay-wushuang/Structured-Vector-Motion/blob/d9f99661b643fab55eb47c3a065672efb893c607/tests/test_studio_group_motion_r5.py#L280-L338) · [保存与导出](https://github.com/Gay-wushuang/Structured-Vector-Motion/blob/0ab30d6503bf25fa083feb76c6b015acddc75c4c/editor/studio/studio.js#L913-L922) |
+| 横移、纵移、双轴、零轴 | HTTP `move` 以默认卫星 tick 48 的 `(400,346)` 开始，核对完整事务与父节点；tick 36 测区间内未记录的值，另用静态行星验证静态轴及原位操作。 [M1/M2](https://github.com/Gay-wushuang/Structured-Vector-Motion/blob/d9f99661b643fab55eb47c3a065672efb893c607/tests/test_studio_group_motion_r5.py#L452-L556) |
+| 首帧与三类预览 | 四通道和两种既有插值在同一个普通 Proposal 内原子接受 Track + tick 0 首帧；原锚定入口、预览替换与取消，以及独立片段入口继续通过既有用例。 [四通道](https://github.com/Gay-wushuang/Structured-Vector-Motion/blob/d9f99661b643fab55eb47c3a065672efb893c607/tests/test_studio_group_motion_r5.py#L560-L620) · [普通与锚定](https://github.com/Gay-wushuang/Structured-Vector-Motion/blob/0ab30d6503bf25fa083feb76c6b015acddc75c4c/tests/test_studio_group_authoring.py#L424) · [片段](https://github.com/Gay-wushuang/Structured-Vector-Motion/blob/0ab30d6503bf25fa083feb76c6b015acddc75c4c/tests/test_studio.py#L126) |
+| 保存和正式导出 | 浏览器保存读取 `state.document`，SVG 导出读取 `state.svg`，活动 `preview.svg` 只供预览。复验锚定接受、正常保存重开及当前 FINAL。 [回归](https://github.com/Gay-wushuang/Structured-Vector-Motion/blob/d9f99661b643fab55eb47c3a065672efb893c607/tests/test_studio_group_motion_r5.py#L622) · [R4 接受与往返](https://github.com/Gay-wushuang/Structured-Vector-Motion/blob/0ab30d6503bf25fa083feb76c6b015acddc75c4c/tests/test_studio_group_authoring.py#L115) |
+
+PR #10 已合并至 `main`（`12a0737`）。上文固定的 #10 head 与独立测试 SHA 是历史验证证据，
+不表示本修订已在当前 `main` 重跑产品测试。§8 待文档签收；后续关键帧请求仍是草案，
+须另行固定基线并由策划签收后才作为接口。
+本次变更限定 Group Motion 文档，C R1-002 仍按上游 DRAFT 管理，Phase 1 D1 与 C G1
+分别按各自门禁验收。
