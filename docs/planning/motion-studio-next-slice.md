@@ -1,5 +1,7 @@
 # SVM R3-001 · Motion Studio 下一阶段计划
 
+> 2026-12-04 状态校准：[R4 集成 PR #10](https://github.com/Gay-wushuang/Structured-Vector-Motion/pull/10) 已合并（`12a0737`）。Demo 001–004 是 Motion 的既有演示素材，不替代 A 领域的视觉重建验收。下文保留 R3 当时的计划和审计基线，不用作全仓路线变更或 R5 补充契约签收。
+
 ## 1. 决策和审计基线
 
 **统一两套编辑器。以 Studio 为产品界面，以现有 `DocumentEditorSession` 为唯一编辑会话的演进起点。下一阶段先打通 Group Transform 的创作闭环，再补齐 Style 和 Camera 的编辑入口。** Motion 动画编辑是全仓库长期第一优先级。Demo 001–004 已满足 5–10 秒手工创作 Ground Truth 的演示要求，下一轮用原有作品验收编辑能力。

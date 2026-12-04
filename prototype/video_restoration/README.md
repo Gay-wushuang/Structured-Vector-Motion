@@ -112,7 +112,7 @@ python -m prototype.video_restoration.motion selfcheck --run $run --resvg resvg.
 
 ## 契约状态
 
-`c-video-repair-contract@0.1`（草案修订 `R1-002`）仍为 **DRAFT**；`main` 尚无 `docs/c-video-repair/`，G1 未通过。因此正式 `ingest`/`repair`/`export`/`evaluate`/`verify` 子命令与规范命名迁移 **未实现、未运行**，本轮不声称满足该契约。旧 `synthetic`/`demo`/`evaluate` 入口保持兼容；参数化改动已用 2 秒固定样例回归，共享指标、无损帧与三支 MP4 均与旧结果逐字节一致。
+`c-video-repair-contract@0.1`（草案修订 `R1-002`）的[四份契约草案](../../docs/c-video-repair/)已进入上游 `main`，仍为 **DRAFT**。C R1-002 G1 待独立冻结，不以 Phase 1 D1 代替。因此正式 `ingest`/`repair`/`export`/`evaluate`/`verify` 子命令与规范命名迁移 **未实现、未运行**，本轮不声称满足该契约。旧 `synthetic`/`demo`/`evaluate` 入口保持兼容；参数化改动已用 2 秒固定样例回归，共享指标、无损帧与三支 MP4 均与旧结果逐字节一致。
 
 ## 已知局限
 

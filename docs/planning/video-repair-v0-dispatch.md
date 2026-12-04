@@ -120,3 +120,7 @@ PR #3 引入 Studio、Phase 1 与研究验证；PR #4 引入视频输入快照�
 本次仍未在上游 main 找到正式 C R1-002 的 `g1-freeze.json` 或 `g1-holdout-seal.json`。四份 `docs/c-video-repair/` 契约的 DRAFT 状态不因 PR #3/#4 合并而改变。Phase 1 D1 与 C R1-002 G1 仍为独立门禁。
 
 本节只校准状态，不授权冻结 C 契约、不改变 C 板块职责、不合并研究分支。
+
+### 2026-12-04 上游状态补记
+
+截至主分支 `1b52511`，四份 [C R1-002 契约草案](../c-video-repair/) 已进入上游，仍为 **DRAFT**。正式 G1 冻结与留出集签封仍应单独留证，不以其他 PR 合并或 Phase 1 D1 通过代替。
