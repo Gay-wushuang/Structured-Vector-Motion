@@ -1,0 +1,246 @@
+{
+  "before_after": {
+    "authorized_changed_pixels": 13424,
+    "defect_changed_pixels": 720,
+    "full_frame_changed_pixels": 13424,
+    "ghost_changed_pixels": 608,
+    "outside_authorized_changed_pixels": 0,
+    "photometric_changed_pixels": 12096,
+    "photometric_region_frame_mae_dn": {
+      "after": 0.0,
+      "before": 9.043478260869565
+    },
+    "roi_changed_pixels": 13424,
+    "stable_region_frame_mae_dn": {
+      "after": 9.043478260869565,
+      "before": 9.043478260869565
+    }
+  },
+  "per_frame": [
+    {
+      "changed_pixels": 672,
+      "index": 0,
+      "requested_pixels": 0,
+      "resolved_pixels": 0,
+      "status": "UNCHANGED",
+      "unresolved_pixels": 0,
+      "unresolved_reasons": {}
+    },
+    {
+      "changed_pixels": 701,
+      "index": 1,
+      "requested_pixels": 29,
+      "resolved_pixels": 29,
+      "status": "REPAIRED",
+      "unresolved_pixels": 0,
+      "unresolved_reasons": {}
+    },
+    {
+      "changed_pixels": 705,
+      "index": 2,
+      "requested_pixels": 33,
+      "resolved_pixels": 33,
+      "status": "REPAIRED",
+      "unresolved_pixels": 0,
+      "unresolved_reasons": {}
+    },
+    {
+      "changed_pixels": 701,
+      "index": 3,
+      "requested_pixels": 29,
+      "resolved_pixels": 29,
+      "status": "REPAIRED",
+      "unresolved_pixels": 0,
+      "unresolved_reasons": {}
+    },
+    {
+      "changed_pixels": 33,
+      "index": 4,
+      "requested_pixels": 33,
+      "resolved_pixels": 33,
+      "status": "REPAIRED",
+      "unresolved_pixels": 0,
+      "unresolved_reasons": {}
+    },
+    {
+      "changed_pixels": 701,
+      "index": 5,
+      "requested_pixels": 29,
+      "resolved_pixels": 29,
+      "status": "REPAIRED",
+      "unresolved_pixels": 0,
+      "unresolved_reasons": {}
+    },
+    {
+      "changed_pixels": 701,
+      "index": 6,
+      "requested_pixels": 29,
+      "resolved_pixels": 29,
+      "status": "REPAIRED",
+      "unresolved_pixels": 0,
+      "unresolved_reasons": {}
+    },
+    {
+      "changed_pixels": 29,
+      "index": 7,
+      "requested_pixels": 29,
+      "resolved_pixels": 29,
+      "status": "REPAIRED",
+      "unresolved_pixels": 0,
+      "unresolved_reasons": {}
+    },
+    {
+      "changed_pixels": 849,
+      "index": 8,
+      "requested_pixels": 177,
+      "resolved_pixels": 177,
+      "status": "REPAIRED",
+      "unresolved_pixels": 0,
+      "unresolved_reasons": {}
+    },
+    {
+      "changed_pixels": 845,
+      "index": 9,
+      "requested_pixels": 173,
+      "resolved_pixels": 173,
+      "status": "REPAIRED",
+      "unresolved_pixels": 0,
+      "unresolved_reasons": {}
+    },
+    {
+      "changed_pixels": 849,
+      "index": 10,
+      "requested_pixels": 177,
+      "resolved_pixels": 177,
+      "status": "REPAIRED",
+      "unresolved_pixels": 0,
+      "unresolved_reasons": {}
+    },
+    {
+      "changed_pixels": 845,
+      "index": 11,
+      "requested_pixels": 173,
+      "resolved_pixels": 173,
+      "status": "REPAIRED",
+      "unresolved_pixels": 0,
+      "unresolved_reasons": {}
+    },
+    {
+      "changed_pixels": 173,
+      "index": 12,
+      "requested_pixels": 173,
+      "resolved_pixels": 173,
+      "status": "REPAIRED",
+      "unresolved_pixels": 0,
+      "unresolved_reasons": {}
+    },
+    {
+      "changed_pixels": 701,
+      "index": 13,
+      "requested_pixels": 29,
+      "resolved_pixels": 29,
+      "status": "REPAIRED",
+      "unresolved_pixels": 0,
+      "unresolved_reasons": {}
+    },
+    {
+      "changed_pixels": 705,
+      "index": 14,
+      "requested_pixels": 33,
+      "resolved_pixels": 33,
+      "status": "REPAIRED",
+      "unresolved_pixels": 0,
+      "unresolved_reasons": {}
+    },
+    {
+      "changed_pixels": 29,
+      "index": 15,
+      "requested_pixels": 29,
+      "resolved_pixels": 29,
+      "status": "REPAIRED",
+      "unresolved_pixels": 0,
+      "unresolved_reasons": {}
+    },
+    {
+      "changed_pixels": 705,
+      "index": 16,
+      "requested_pixels": 33,
+      "resolved_pixels": 33,
+      "status": "REPAIRED",
+      "unresolved_pixels": 0,
+      "unresolved_reasons": {}
+    },
+    {
+      "changed_pixels": 701,
+      "index": 17,
+      "requested_pixels": 29,
+      "resolved_pixels": 29,
+      "status": "REPAIRED",
+      "unresolved_pixels": 0,
+      "unresolved_reasons": {}
+    },
+    {
+      "changed_pixels": 701,
+      "index": 18,
+      "requested_pixels": 29,
+      "resolved_pixels": 29,
+      "status": "REPAIRED",
+      "unresolved_pixels": 0,
+      "unresolved_reasons": {}
+    },
+    {
+      "changed_pixels": 701,
+      "index": 19,
+      "requested_pixels": 29,
+      "resolved_pixels": 29,
+      "status": "REPAIRED",
+      "unresolved_pixels": 0,
+      "unresolved_reasons": {}
+    },
+    {
+      "changed_pixels": 33,
+      "index": 20,
+      "requested_pixels": 33,
+      "resolved_pixels": 33,
+      "status": "REPAIRED",
+      "unresolved_pixels": 0,
+      "unresolved_reasons": {}
+    },
+    {
+      "changed_pixels": 672,
+      "index": 21,
+      "requested_pixels": 0,
+      "resolved_pixels": 0,
+      "status": "UNCHANGED",
+      "unresolved_pixels": 0,
+      "unresolved_reasons": {}
+    },
+    {
+      "changed_pixels": 672,
+      "index": 22,
+      "requested_pixels": 0,
+      "resolved_pixels": 0,
+      "status": "UNCHANGED",
+      "unresolved_pixels": 0,
+      "unresolved_reasons": {}
+    },
+    {
+      "changed_pixels": 0,
+      "index": 23,
+      "requested_pixels": 0,
+      "resolved_pixels": 0,
+      "status": "UNCHANGED",
+      "unresolved_pixels": 0,
+      "unresolved_reasons": {}
+    }
+  ],
+  "profile": "svm-c7-before-after-metrics@0.1",
+  "repair": {
+    "changed_pixels": 13424,
+    "requested_pixels": 1328,
+    "resolved_pixels": 1328,
+    "unresolved_pixels": 0
+  },
+  "run_id": "run:ba61b12d5ceaa15992f1dff6e7b8c9671ef00a4ef10224090c5d8de11989d0cc",
+  "semantic_digest": "sha256:019b71c23319d191629044f4eac8e6f8932614f6048e593c8c80aed9785cf1e4"
+}

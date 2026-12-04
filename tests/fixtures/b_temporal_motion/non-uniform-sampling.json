@@ -1,0 +1,63 @@
+{
+  "scenario": "non-uniform-sampling",
+  "observation_schema": "svm-primitive-observations-0.1",
+  "canvas": [400, 400],
+  "schedule": [0, 7, 30, 31],
+  "frames": [
+    {
+      "tick": 0,
+      "primitives": [
+        {
+          "observation_id": "observation:subject-0000",
+          "primitive_type": "rectangle",
+          "bounds": [90, 90, 110, 110],
+          "fill": "#00AAFF"
+        }
+      ]
+    },
+    {
+      "tick": 7,
+      "primitives": [
+        {
+          "observation_id": "observation:subject-0007",
+          "primitive_type": "rectangle",
+          "bounds": [104, 90, 124, 110],
+          "fill": "#00AAFF"
+        }
+      ]
+    },
+    {
+      "tick": 30,
+      "primitives": [
+        {
+          "observation_id": "observation:subject-0030",
+          "primitive_type": "rectangle",
+          "bounds": [150, 90, 170, 110],
+          "fill": "#00AAFF"
+        }
+      ]
+    },
+    {
+      "tick": 31,
+      "primitives": [
+        {
+          "observation_id": "observation:subject-0031",
+          "primitive_type": "rectangle",
+          "bounds": [152, 90, 172, 110],
+          "fill": "#00AAFF"
+        }
+      ]
+    }
+  ],
+  "visibility": [],
+  "truth": {
+    "object_center_by_tick": {"0": [100, 100], "7": [114, 100], "30": [160, 100], "31": [162, 100]},
+    "visible_ticks": [0, 7, 30, 31],
+    "occluded_ticks": [],
+    "unknown_ticks": [],
+    "identity_binding_ticks": [0, 7, 30, 31],
+    "failure_intervals": [],
+    "occlusion_intervals": [],
+    "displacement_per_pair": {"0->7": [14, 0], "7->30": [46, 0], "30->31": [2, 0]}
+  }
+}
