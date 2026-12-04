@@ -27,7 +27,7 @@ from .cli import _validate_schema
 from .editor_motion import DocumentEditorSession, StudioPreparedEdit
 from .editor_server import REPOSITORY_ROOT, MotionEditorHandler, _tick
 from .evaluator import Evaluator, Quality, canonical_bytes
-from .motion import MotionEvaluator, _sample_track
+from .motion import MotionEvaluator, _sample_track, canonical_motion_number
 from .operations import _geometry_bounds, get_operation_registry
 from .proposals import (
     AdapterRequest,
@@ -41,6 +41,7 @@ from .revisions import (
     AppendSceneFragmentChange,
     Change,
     CreateTrackChange,
+    Revision,
     RevisionStore,
     SetKeyframeValueChange,
     SetOperationParameterChange,
@@ -48,6 +49,7 @@ from .revisions import (
 )
 from .scene import EvaluatedScene, build_evaluated_scene
 from .studio_reference import DOCUMENT_ID, FRAME_PREFIX, StudioReference
+from .studio_scale import check_scale_envelope
 
 ASSETS = REPOSITORY_ROOT / "editor" / "studio"
 MAX_BODY = 2 * 1024 * 1024
@@ -351,16 +353,43 @@ class Studio:
         return {**preview, "track": scope.target, "keyframe": scope.parameter}
 
     def _show_preview(self, prepared: StudioPreparedEdit, tick: int) -> dict[str, Any]:
+        self._check_group_scale(prepared)
+        preview = self._preview_state(prepared, tick)
         state = self._project(
             self.store.get_document(self.head), tick, self.session.studio_scene(tick), self.box
         )
-        state["preview"] = self._preview_state(prepared, tick)
+        state["preview"] = preview
         self.session.set_studio_preview(prepared)
         return state
+
+    def _check_group_scale(self, prepared: StudioPreparedEdit) -> None:
+        created = prepared.group_track
+        if created is not None and created["property"] != "scale":
+            return
+        edited = {
+            change.track_id
+            for change in prepared.proposal.transaction.changes
+            if isinstance(change, SetKeyframeValueChange)
+        }
+        if created is None and not edited:
+            return
+        document = prepared.document
+        if created is None and not any(
+            track["id"] in edited
+            and track["target"].get("group")
+            and track["target"]["property"] == "scale"
+            for track in document.get("animation", {}).get("content", [])
+        ):
+            return
+        opening_scene = check_scale_envelope(document, prepared.scene)
+        # A Group Scale Track falls through to the normal opening-scene fit,
+        # including in the authored-segment path.
+        self._render(opening_scene, _fit(opening_scene))
 
     def _accept_edit(
         self, prepared: StudioPreparedEdit, tick: int, *, fit: bool = False
     ) -> dict[str, Any]:
+        self._check_group_scale(prepared)
         scene = prepared.scene(tick)
         box = _fit(scene) if fit else self.box
         # Prepare the accepted projection before allowing the Proposal to write a Revision.
@@ -369,6 +398,20 @@ class Studio:
         self.box = box
         state.update(revision=revision.revision_id, undo=bool(revision.parent_ids), redo=False)
         return state
+
+    def _navigate(self, action: str, tick: int) -> dict[str, Any]:
+        def project(
+            document: dict[str, Any], scene: EvaluatedScene, revision: Revision, redo: bool
+        ) -> dict[str, Any]:
+            state = self._project(document, tick, scene, self.box)
+            state.update(revision=revision.revision_id, undo=bool(revision.parent_ids), redo=redo)
+            return state
+
+        try:
+            result = self.session.studio_navigate(tick, redo=action == "redo", project=project)
+        except OverflowError as exc:
+            raise ValueError("历史版本超出可渲染范围") from exc
+        return self.state(tick) if result is None else result
 
     def action(self, payload: dict[str, Any]) -> dict[str, Any]:
         revision = payload["revision"]
@@ -439,12 +482,8 @@ class Studio:
             self._render(scene, new_box)
             self.box = new_box
             return self.state(tick)
-        if action == "undo":
-            self.session.studio_undo()
-            return self.state(tick)
-        if action == "redo":
-            self.session.studio_redo()
-            return self.state(tick)
+        if action in {"undo", "redo"}:
+            return self._navigate(action, tick)
         if self.comparing and action != "track-keyframe":
             raise ValueError("受控视频示例仅支持修改已有运动轨道的关键帧数值")
         if action == "import":
@@ -466,6 +505,8 @@ class Studio:
                 raise ValueError("当前 Python 缺少 SVG 解析所需的依赖，请使用启动脚本") from exc
         else:
             changes = self._changes(document, payload, tick)
+            if action == "move" and not changes:
+                return self.state(tick)
             identity = _digest(self.head, payload)
             proposal = Proposal(
                 f"proposal:studio:{identity}",
@@ -682,8 +723,23 @@ class Studio:
                 _position_parameters(operation["type"]), (payload["x"], payload["y"]), strict=True
             ):
                 target = {"operation": operation_id, "parameter": prop}
-                animated = any(track["target"] == target for track in animation.get("content", []))
-                changes += self._parameter(animation, operation, prop, value, tick, animated)
+                track = next(
+                    (track for track in animation.get("content", []) if track["target"] == target),
+                    None,
+                )
+                current = (
+                    _sample_track(track, tick)
+                    if track is not None
+                    else operation["parameters"][prop]
+                )
+                try:
+                    changed = canonical_motion_number(value) != canonical_motion_number(current)
+                except OverflowError as exc:
+                    raise ValueError("请输入有限数值") from exc
+                if changed:
+                    changes += self._parameter(
+                        animation, operation, prop, value, tick, track is not None
+                    )
             return changes
         return self._parameter(
             animation, operation, payload["property"], payload["value"], tick, action == "keyframe"

@@ -118,3 +118,102 @@ Studio 继续接受现有 `preview-keyframe` 请求。已有 Group 位移候选�
 - 实践先用 Demo 001 的 Signal Group 验证 `translate.x`，从既有 Spec 31 示例的内存副本覆盖余下三通道。初始 tick 0、目标唯一、默认或既有 timebase、正 scale 和两种现有插值均需经同一入口覆盖。给三条已存在轨道建重轨必须拒绝。 [Demo 001](../../demo/001-group-motion/README.md) · [Spec 31 示例](../../examples/023-group-transform-motion.svm.json)
 - CI 固定本契约提交与实施 SHA，断言只产生一个子 Revision、预览和取消无写入、选定 ID 一致、两项权限任一不足都无写入。并发测试包含相同 head 上替换/取消/重复接受，以及 Undo/Redo 和同快照重开后迟到的确认。检查普通/锚定分发和正式导出来源。
 - 审查核对唯一 Session、Core 边界和已合并 Studio 功能回归。追加或改值的统一新命令、Style、Camera 与新插值另安排。 [AGENTS.md](../../AGENTS.md) · [Spec 31](../../spec/31-group-transform-motion.md) · [Spec 32](../../spec/32-easing-interpolation.md) · [Core Change](../../svm/revisions.py) · [Studio](../../svm/studio.py)
+
+## 7. R5-002 增补（DRAFT · 待策划签收）
+
+> 本增补不推翻 R1 的 `preview-create-group-track → accept-preview` 命令与示例，仅在
+> 其上追加权限边界、Undo/Redo 原子发布、Scale 全区间校验、移动（Studio 既有 move）
+> 轴去重与实施门禁修正。**增补以策划线签收本文件的新 SHA 生效**，签收前不构成实施或
+> 验收依据。
+
+### 7.1 权限模型（400 / 403 / 409）
+
+保留公开 Schema 与 Core 权限词表不变。本增补不向公开 Schema 增补
+`create_group_transform_track` 或 `add_keyframe`。
+
+- 普通 `open`：载入在 `edit_permissions` 声明 `create_group_transform_track` 或
+  `add_keyframe` deny 的工程，分别因公开 Schema 枚举不含该动作而返回 **400**，且活动
+  工程（head、Document、DAG、历史、pending）不变。
+- 运行时 **403** 独立验证，保持两项夹具来源：
+  - `create_group_transform_track`：经已注册 Change intent
+    （`("create_group_transform_track", group_id, property_name)`）+ Proposal Policy
+    注入夹具拒绝。
+  - `add_keyframe`：Core 有效、绕过公开 Schema 的运行时快照执行真实 policy 拒绝。
+  - 两类拒绝后 head、Document、DAG、历史、pending 均不变。
+- 过期 `head` / `preview` 保持 **409**（与 R1 §4 一致）。
+- 本增补不声称用户可经公开工程配置上述两项动作；若需该能力另列 Core/Schema、Group、
+  待分配 Track target/通配、旧版读写兼容，等待策划批准。
+
+### 7.2 Undo/Redo 原子发布
+
+Undo/Redo 先准备后发布，任一步失败保持全部状态、可正常重试：
+
+1. 准备（无副作用）：从目标 Revision 构建目标 Runtime；用当前请求 tick 渲染并组装响应。
+2. 发布（一次提交）：checkout 到目标 Revision；更新历史（Undo/Redo 栈）与 pending。
+
+准备阶段不得写入 head / 历史 / pending；渲染或响应失败时当前状态全部保持。不得先
+checkout 再渲染，以免渲染失败留下半发布状态。
+
+### 7.3 Scale 全区间校验
+
+Studio 在预览 / 接受前对 Scale 做全区间校验；无法覆盖全部有效 tick 或无法正常保存重开
+的范围返回 **400** 且保留状态。
+
+- 全区间校验**不要求逐 tick 穷举**，但保守界必须覆盖实际组合变换（旋转 × 平移 × scale
+  × origin）、成员几何、Camera 组合，以及渲染与重开取景的中间结果。仅“scale 端点为正”
+  只证明 Core 取值合法，不证明区间内部可渲染——旋转 / 平移 / origin / 成员几何 / Camera
+  组合与重开取景的中间结果在区间内部仍可能溢出。
+- 保守界证据不足时，在预览 / 接受前返回 **400**。
+- 不得只校验当前取样 tick，也不得以少量抽样宣称全范围支持。
+- 保存再开往返：正向保存后重开，在**固定 tick 与固定 viewBox** 下比较结果；正常（用户）
+  重开可重新取景。
+- 不改 Core 尺度语义（Core 仍要求每个已记录 Keyframe `scale > 0`，插值在正端点间保持
+  正）；本规则是 Studio 前置校验。
+
+复现（基线 `0ab30d6`，`7e307` 是发给 Studio 的数值而非 SHA）：Demo 001 Signal Group
+`origin=[3,0]`、移除原 scale、`rotation` tick 0 = 0° / tick ≥ 24 = 45°，在 tick 24 以
+极大量级 scale 值（如 `7e307`）接受后，tick 0 与重开失败。修复判据：该范围在预览 /
+接受前即 400，已接受状态与历史不变。
+
+### 7.4 移动（Studio 既有 move）轴去重
+
+“移动”指 Studio 既有 `move` 对 **Operation 坐标参数**的事务组装（如 `op:satellite`
+——`CreateEllipse`——在 tick 48 的 `cx/cy`），而非 Group translate。它逐轴调用既有
+`_parameter` 规则，对静态值（`SetOperationParameterChange`）、现存键
+（`SetKeyframeValueChange`）与区间内采样值（`AddKeyframeChange`）分别组装 Change。
+
+- 只提交**规范化比较后实际变化**的轴。
+- 两轴均变化 → 写入**同一个 Transaction、同一个 Revision**。
+- 零轴变化 → 返回 **200**，不创建 Revision，历史与 pending 不变。
+- 单轴变化 → 仅提交该轴。
+- 比较用规范化数值（`canonical_motion_number`），不做浮点近似等于。
+
+### 7.5 tick 0 首帧原子与兼容
+
+保留 R1 的 tick 0 首帧原子提交（`CreateGroupTransformTrackChange` + `AddKeyframeChange`
+同 Transaction），并保持与普通、锚定（`accept_anchored`）、片段（`accept-segment`）流程
+兼容。本增补的移动、Scale 校验与 Undo/Redo 不破坏首帧原子性与既有分发。
+
+### 7.6 实施门禁修正
+
+文档交付的约束仅作用于**本交付**（只改契约与归档说明，不合并 / 写 main）。签收本文件
+新 SHA 后：实践可修改 Studio 边界，独立 CI 可增测试；**Core、Schema、插值语义保持冻结**。
+不得将“实施不得修改 Studio / 生产 / 测试”解释为对实践线与 CI 的永久禁令。
+
+### 7.7 验收表（增补）
+
+| 编号 | 验收项 | 判据 |
+| --- | --- | --- |
+| P1 | 保留 Schema/Core 词表 | 未向公开 Schema 增补两动作 |
+| P2 | 普通 open 400 | 两项 deny 工程分别 400，活动工程不变 |
+| P3 | create_group_transform_track 403 | intent + Policy 注入夹具拒绝，状态不变 |
+| P4 | add_keyframe 403 | Core 有效快照真实 policy 拒绝，状态不变 |
+| P5 | 过期 409 | 过期 head/preview 返回 409 |
+| U1 | Undo/Redo 先准备后发布 | 准备失败状态不变、可重试 |
+| S1 | Scale 全区间 | 保守证明覆盖全区间，不逐 tick 穷举 |
+| S2 | Scale 保存重开 | 固定 tick + 固定 viewBox 往返一致 |
+| S3 | 复现 7e307 | 极大量级 scale 在预览/接受前 400 |
+| M1 | move 轴去重 | 只提交规范化变化轴 |
+| M2 | 双轴一次 Revision / 零轴 200 无 Revision | 符合粒度 |
+| T1 | tick 0 首帧原子 + 兼容 | 同 Transaction，普通/锚定/片段不受破坏 |
+| G1 | 门禁修正 | 交付仅约束文档；签收后 Studio/CI 可改，Core/Schema/插值冻结 |

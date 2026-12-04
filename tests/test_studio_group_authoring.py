@@ -10,11 +10,18 @@ from typing import Any
 from unittest.mock import patch
 from xml.etree import ElementTree
 
-from svm import AddKeyframeChange, CreateGroupTransformTrackChange, Quality
+from svm import (
+    AddKeyframeChange,
+    CreateGroupTransformTrackChange,
+    Quality,
+    SetKeyframeValueChange,
+    SetOperationParameterChange,
+)
 from svm.change_authority import resolve_transaction_intents
+from svm.motion import MotionEvaluator
 from svm.policies import PolicyEnforcementError
 from svm.proposals import ProposalAcceptor
-from svm.studio import create_server
+from svm.studio import ACTOR, create_server
 
 ROOT = Path(__file__).resolve().parents[1]
 DEMO = ROOT / "demo/001-group-motion/scene.svm.json"
@@ -83,6 +90,25 @@ class StudioGroupAuthoringTest(unittest.TestCase):
             group for group in document["groups"] if "entity:signal-left" in group["members"]
         )
         return self.action("open", document=document), signal["id"]
+
+    def studio_snapshot(self) -> tuple[Any, ...]:
+        studio = self.studio
+        session = studio.session
+        motion = session.motion
+        return (
+            id(session),
+            id(session._runtime),
+            studio.head,
+            studio.store.get_document(studio.head),
+            dict(studio.store.revisions),
+            tuple(session._studio_redo),
+            id(session.studio_preview),
+            id(studio.pending_segment),
+            studio.guided_source,
+            studio.box,
+            dict(motion.frame_cache) if motion else None,
+            dict(motion.value_cache) if motion else None,
+        )
 
     def test_studio_scrubbing_retains_only_the_current_motion_sample(self) -> None:
         initial_svg = self.state(0)["svg"]
@@ -283,6 +309,28 @@ class StudioGroupAuthoringTest(unittest.TestCase):
         self.assertEqual(self.state(), base)
         self.assertEqual(set(self.studio.store.revisions), {base["revision"]})
 
+    def test_public_open_rejects_both_runtime_permission_actions(self) -> None:
+        base, group_id = self.open_demo()
+        pending = self.action(CREATE, group_id=group_id, property="translate.x")
+        snapshot = self.studio_snapshot()
+        for action in ("create_group_transform_track", "add_keyframe"):
+            with self.subTest(action=action):
+                document = load_document(SPEC_EXAMPLE)
+                document["edit_permissions"] = [
+                    {
+                        "id": "permission:deny-authoring",
+                        "actor": "editor:studio",
+                        "effect": "deny",
+                        "actions": [action],
+                        "targets": ["*"],
+                    }
+                ]
+                rejected = self.action("open", document=document, status=400)
+                self.assertIn("edit_permissions", rejected["error"])
+                self.assertEqual(self.studio_snapshot(), snapshot)
+                self.assertEqual(self.state(), pending)
+        self.assertEqual(self.studio.head, base["revision"])
+
     def test_first_keyframe_policy_denial_leaves_the_dag_intact(self) -> None:
         document = load_document(SPEC_EXAMPLE)
         document["animation"]["content"] = []
@@ -299,8 +347,18 @@ class StudioGroupAuthoringTest(unittest.TestCase):
         # runtime-valid snapshot, then exercise the real policy at the HTTP seam.
         with patch("svm.studio._validate_schema"):
             base = self.action("open", document=document)
-        self.action(CREATE, group_id=document["groups"][0]["id"], property="scale", status=403)
+        fields = {"group_id": document["groups"][0]["id"], "property": "scale"}
+        snapshot = self.studio_snapshot()
+        self.action(CREATE, **fields, status=403)
+        self.assertEqual(self.studio_snapshot(), snapshot)
         self.assertEqual(self.state(), base)
+        # Stage a candidate on that same snapshot to isolate the acceptance check.
+        with patch("svm.proposals.enforce_transaction_policies"):
+            pending = self.action(CREATE, **fields)
+        snapshot = self.studio_snapshot()
+        self.action("accept-preview", preview=pending["preview"]["id"], status=403)
+        self.assertEqual(self.studio_snapshot(), snapshot)
+        self.assertEqual(self.state(), pending)
         self.assertEqual(set(self.studio.store.revisions), {base["revision"]})
 
     def test_failed_acceptance_leaves_the_dag_and_candidate_intact(self) -> None:
@@ -319,8 +377,12 @@ class StudioGroupAuthoringTest(unittest.TestCase):
 
         # A create-specific rule is outside the frozen permission vocabulary.
         # Exercise denial propagation at the existing Proposal Policy seam.
+        snapshot = self.studio_snapshot()
         with patch("svm.proposals.enforce_transaction_policies", side_effect=deny_track):
+            self.action(CREATE, group_id=group_id, property="translate.x", status=403)
+            self.assertEqual(self.studio_snapshot(), snapshot)
             self.action("accept-preview", preview=preview_id, status=403)
+            self.assertEqual(self.studio_snapshot(), snapshot)
         self.assertEqual(self.state(), pending)
         self.assertEqual(set(self.studio.store.revisions), {base["revision"]})
 
@@ -450,6 +512,170 @@ class StudioGroupAuthoringTest(unittest.TestCase):
         self.assertEqual(edited["svg"], anchored["svg"])
         self.assertEqual(edited["motionValues"][track["id"]], fields["value"])
         self.assertEqual(len(self.studio.store.revisions), 2)
+
+    def test_history_prepares_evaluation_and_projection_before_checkout(self) -> None:
+        base, group_id = self.open_demo()
+        fields = {"group_id": group_id, "property": "translate.x"}
+        pending = self.action(CREATE, **fields)
+        accepted = self.action("accept-preview", preview=pending["preview"]["id"])
+        track = next(
+            track
+            for track in base["document"]["animation"]["content"]
+            if track["target"] == {"group": group_id, "property": "translate.y"}
+        )
+        for action, target in (("undo", base), ("redo", accepted)):
+            with self.subTest(action=action):
+                if action == "undo":
+                    self.action(
+                        "preview-keyframe",
+                        track=track["id"],
+                        value=track["keyframes"][0]["value"] + 1,
+                    )
+                else:
+                    self.action(CREATE, **fields)
+                snapshot = self.studio_snapshot()
+                for owner, method in (
+                    (MotionEvaluator, "evaluate"),
+                    (self.studio, "_render"),
+                    (self.studio, "_project"),
+                ):
+                    with self.subTest(method=method):
+                        with patch.object(owner, method, side_effect=ValueError(method)):
+                            self.action(action, tick=18, status=400)
+                        self.assertEqual(self.studio_snapshot(), snapshot)
+                updated = self.action(action, tick=18)
+                self.assertEqual(updated["revision"], target["revision"])
+                self.assertEqual(updated["document"], target["document"])
+                self.assertIsNone(updated["preview"])
+                self.assertEqual(dict(self.studio.store.revisions), snapshot[4])
+
+    def test_scale_rejects_tick_24_counterexample_before_preview_and_accept(self) -> None:
+        document = load_document(DEMO)
+        group = next(
+            group for group in document["groups"] if "entity:signal-left" in group["members"]
+        )
+        group_id = group["id"]
+        group["transform"]["origin"] = [3, 0]
+        tracks = document["animation"]["content"]
+        tracks[:] = [
+            track for track in tracks if track["target"] != {"group": group_id, "property": "scale"}
+        ]
+        rotation = next(
+            track
+            for track in tracks
+            if track["target"] == {"group": group_id, "property": "rotation_degrees"}
+        )
+        for frame in rotation["keyframes"]:
+            frame["value"] = 0 if frame["tick"] == 0 else 45
+        self.action("open", document=document)
+        pending = self.action(CREATE, group_id=group_id, property="translate.x")
+        snapshot = self.studio_snapshot()
+        fields = {"group_id": group_id, "property": "scale"}
+        self.action(CREATE, **fields, value=7e307, tick=24, status=400)
+        self.assertEqual(self.studio_snapshot(), snapshot)
+        self.assertEqual(self.state(), pending)
+
+        # Model a candidate staged by the earlier implementation. Tick 24
+        # alone actually renders, so acceptance needs its own envelope check.
+        unsafe = self.studio.session.prepare_group_track(group_id, "scale", ACTOR, value=7e307)
+        self.studio._render(unsafe.scene(24), self.studio.box)
+        with self.assertRaises(ValueError):
+            self.studio._render(unsafe.scene(0), self.studio.box)
+        self.studio.session.set_studio_preview(unsafe)
+        snapshot = self.studio_snapshot()
+        self.action("accept-preview", preview=unsafe.preview_id, tick=24, status=400)
+        self.assertEqual(self.studio_snapshot(), snapshot)
+
+        valid = self.action(CREATE, **fields, value=2.5, tick=24)["preview"]
+        accepted = self.action("accept-preview", preview=valid["id"], tick=24)
+        box = self.studio.box
+        ticks = (0, 12, 24, 48)
+        svgs = [self.studio._render(self.studio.session.studio_scene(tick), box) for tick in ticks]
+        saved = json.loads(json.dumps(accepted["document"]))
+        self.action("open", document=saved)
+        reopened = [
+            self.studio._render(self.studio.session.studio_scene(tick), box) for tick in ticks
+        ]
+        self.assertEqual(reopened, svgs)
+
+    def test_scale_accounts_for_camera_keyframes_away_from_the_preview_tick(self) -> None:
+        document = load_document(SPEC_EXAMPLE)
+        group_id = document["groups"][0]["id"]
+        document["animation"]["semantics_version"] = "svm-motion@0.6"
+        document["animation"]["content"] = [
+            {
+                "id": "track:camera-scale",
+                "target": {"camera": "presentation", "property": "scale"},
+                "value_type": "number",
+                "interpolation": "ease-in-out",
+                "keyframes": [
+                    {"id": "keyframe:camera-start", "tick": 0, "value": 1},
+                    {"id": "keyframe:camera-end", "tick": 48, "value": 1e150},
+                ],
+            }
+        ]
+        document["presentation"]["camera"] = {
+            "position": [3, 0],
+            "scale": 1,
+            "rotation_degrees": 45,
+        }
+        self.action("open", document=document)
+        fields = {"group_id": group_id, "property": "scale"}
+        snapshot = self.studio_snapshot()
+        self.action(CREATE, **fields, value=1e160, status=400)
+        self.assertEqual(self.studio_snapshot(), snapshot)
+        preview = self.action(CREATE, **fields, value=2.5)["preview"]
+        self.action("accept-preview", preview=preview["id"])
+        snapshot = self.studio_snapshot()
+        self.action("track-keyframe", track=preview["track"], value=1e160, status=400)
+        self.assertEqual(self.studio_snapshot(), snapshot)
+        self.assertIn('data-svm-quality="FINAL"', self.state(48)["svg"])
+
+    def test_move_writes_only_the_changed_satellite_axes(self) -> None:
+        for tick, x, y, expected in (
+            (48, 510, 346, (SetKeyframeValueChange,)),
+            (48, 400, 400, (SetKeyframeValueChange,)),
+            (48, 510, 400, (SetKeyframeValueChange, SetKeyframeValueChange)),
+            (36, 516, 305.5, (AddKeyframeChange,)),
+        ):
+            with self.subTest(tick=tick, x=x, y=y):
+                base = self.action("demo")
+                store = self.studio.store
+                with patch.object(store, "commit", wraps=store.commit) as commit:
+                    moved = self.action("move", operation="op:satellite", tick=tick, x=x, y=y)
+                commit.assert_called_once()
+                changes = commit.call_args.args[1].changes
+                self.assertEqual(tuple(type(change) for change in changes), expected)
+                self.assertEqual(len(store.revisions), 2)
+                self.assertEqual(store.revisions[moved["revision"]].parent_ids, (base["revision"],))
+                self.assertEqual(
+                    moved["motionValues"], {"track:satellite-cx": x, "track:satellite-cy": y}
+                )
+
+    def test_move_static_axis_and_zero_axes_keep_transaction_granularity(self) -> None:
+        base, group_id = self.open_demo()
+        operation = next(
+            op
+            for op in base["document"]["construction"]["operations"]
+            if op["type"] == "CreateRectangle"
+        )
+        x, y = (operation["parameters"][prop] for prop in ("x", "y"))
+        store = self.studio.store
+        with patch.object(store, "commit", wraps=store.commit) as commit:
+            self.action("move", operation=operation["id"], x=x + 1, y=y)
+        commit.assert_called_once()
+        self.assertEqual(
+            commit.call_args.args[1].changes,
+            (SetOperationParameterChange(operation["id"], "x", x + 1),),
+        )
+        self.action("undo")
+        pending = self.action(CREATE, group_id=group_id, property="translate.x")
+        snapshot = self.studio_snapshot()
+        with patch.object(store, "commit", wraps=store.commit) as commit:
+            no_op = self.action("move", operation=operation["id"], x=float(x), y=float(y))
+        commit.assert_not_called()
+        self.assertEqual(no_op, pending)
+        self.assertEqual(self.studio_snapshot(), snapshot)
 
 
 if __name__ == "__main__":

@@ -2,6 +2,8 @@
 
 日期 2026-12-03。本记录属 CI 测试线（R5-004），基线为 [PR #10](https://github.com/Gay-wushuang/Structured-Vector-Motion/pull/10) 固定 HEAD `0ab30d6503bf25fa083feb76c6b015acddc75c4c`，在独立工作树 `D:\codex\svm-r5-group-motion-tests` 的 `codex/r5-group-motion-tests` 分支执行。本线范围为独立测试和验证说明。TRAE CN / GLM-5.3 额度中断后，按用户确认使用 Codex（GPT-6.2 Sol）接手核验。
 
+2026-12-04 同步记录。独立分支的 [CI #246](https://github.com/Gay-wushuang/Structured-Vector-Motion/actions/runs/47125404607) 在提交 `f74ba17` 上复现下文的 9 个失败断言。[PR #10](https://github.com/Gay-wushuang/Structured-Vector-Motion/pull/10) 随后合入 R5 实现与独立测试。测试分支已同步合并提交 `12a0737cf53c4155edb07e8ecef46e847a408a32`，以下旧基线与候选记录留存为对应提交的历史证据。[合并后的主分支 CI](https://github.com/Gay-wushuang/Structured-Vector-Motion/actions/runs/47179367230)
+
 ## 契约与基线
 
 | 对象 | 记录 |
