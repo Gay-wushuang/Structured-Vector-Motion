@@ -1,0 +1,32 @@
+{
+  "defect": {
+    "context_radius_px": 2,
+    "min_context_fraction": 0.9,
+    "min_context_pixels": 12
+  },
+  "ghost": {
+    "max_local_range_dn": 100,
+    "max_residual_dn": 80
+  },
+  "hints": {
+    "max_alignment_px": 8,
+    "min_confidence": 0.9,
+    "mode": "optional"
+  },
+  "photometric": {
+    "enabled": true,
+    "max_abs_channel_offset": 16,
+    "max_abs_luma_offset": 32,
+    "max_same_sign_run": 2,
+    "stable_max_residual_p95_dn": 2.0,
+    "stable_min_frames": 5,
+    "stable_min_pixels": 64
+  },
+  "profile": "svm-c7-restoration-config@0.1",
+  "repair": {
+    "donor_tolerance_dn": 2,
+    "max_changed_fraction": "1/4",
+    "minimum_observations": 2,
+    "window_radius": 6
+  }
+}
