@@ -1,0 +1,85 @@
+{
+  "scenario": "normal-continuous-motion",
+  "observation_schema": "svm-primitive-observations-0.1",
+  "canvas": [100, 100],
+  "schedule": [0, 2, 4, 6, 8],
+  "frames": [
+    {
+      "tick": 0,
+      "primitives": [
+        {
+          "observation_id": "observation:subject-0000",
+          "primitive_type": "ellipse",
+          "bounds": [10, 10, 30, 30],
+          "fill": "#FF0000"
+        }
+      ]
+    },
+    {
+      "tick": 2,
+      "primitives": [
+        {
+          "observation_id": "observation:subject-0002",
+          "primitive_type": "ellipse",
+          "bounds": [16, 12, 36, 32],
+          "fill": "#FF0000"
+        }
+      ]
+    },
+    {
+      "tick": 4,
+      "primitives": [
+        {
+          "observation_id": "observation:subject-0004",
+          "primitive_type": "ellipse",
+          "bounds": [22, 14, 42, 34],
+          "fill": "#FF0000"
+        }
+      ]
+    },
+    {
+      "tick": 6,
+      "primitives": [
+        {
+          "observation_id": "observation:subject-0006",
+          "primitive_type": "ellipse",
+          "bounds": [28, 16, 48, 36],
+          "fill": "#FF0000"
+        }
+      ]
+    },
+    {
+      "tick": 8,
+      "primitives": [
+        {
+          "observation_id": "observation:subject-0008",
+          "primitive_type": "ellipse",
+          "bounds": [34, 18, 54, 38],
+          "fill": "#FF0000"
+        }
+      ]
+    }
+  ],
+  "visibility": [],
+  "truth": {
+    "object_center_by_tick": {
+      "0": [20, 20],
+      "2": [26, 22],
+      "4": [32, 24],
+      "6": [38, 26],
+      "8": [44, 28]
+    },
+    "visible_ticks": [0, 2, 4, 6, 8],
+    "occluded_ticks": [],
+    "unknown_ticks": [],
+    "identity_binding_ticks": [0, 2, 4, 6, 8],
+    "failure_intervals": [],
+    "occlusion_intervals": [],
+    "displacement_per_pair": {
+      "0->2": [6, 2],
+      "2->4": [6, 2],
+      "4->6": [6, 2],
+      "6->8": [6, 2]
+    }
+  }
+}

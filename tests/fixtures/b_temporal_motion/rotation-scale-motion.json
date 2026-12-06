@@ -1,0 +1,58 @@
+{
+  "scenario": "rotation-scale-motion",
+  "observation_schema": "svm-primitive-observations-0.2",
+  "canvas": [256, 256],
+  "schedule": [0, 12],
+  "frames": [
+    {
+      "tick": 0,
+      "primitives": [
+        {
+          "observation_id": "observation:subject-0000",
+          "primitive_type": "polygon",
+          "bounds": [0, 0, 12, 9],
+          "fill": "#3366CC",
+          "geometry": {
+            "type": "ordered-landmarks",
+            "points": [[0, 0], [12, 0], [10, 7], [2, 9]],
+            "rotation_symmetry": "none"
+          }
+        }
+      ]
+    },
+    {
+      "tick": 12,
+      "primitives": [
+        {
+          "observation_id": "observation:subject-0012",
+          "primitive_type": "polygon",
+          "bounds": [7.053847577, 4.303847577, 26.794228634, 20.897114317],
+          "fill": "#3366CC",
+          "geometry": {
+            "type": "ordered-landmarks",
+            "points": [
+              [11.205771366, 4.303847577],
+              [26.794228634, 13.303847577],
+              [18.946152423, 20.897114317],
+              [7.053847577, 17.495190528]
+            ],
+            "rotation_symmetry": "none"
+          }
+        }
+      ]
+    }
+  ],
+  "visibility": [],
+  "truth": {
+    "object_center_by_tick": {"0": [6, 4], "12": [16, 14]},
+    "visible_ticks": [0, 12],
+    "occluded_ticks": [],
+    "unknown_ticks": [],
+    "identity_binding_ticks": [0, 12],
+    "failure_intervals": [],
+    "occlusion_intervals": [],
+    "expected_rotation_degrees": 30.0,
+    "expected_scale": 1.5,
+    "expected_translation": [10, 10]
+  }
+}
