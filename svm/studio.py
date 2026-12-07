@@ -49,7 +49,7 @@ from .revisions import (
 )
 from .scene import EvaluatedScene, build_evaluated_scene
 from .studio_reference import DOCUMENT_ID, FRAME_PREFIX, StudioReference
-from .studio_scale import check_scale_envelope
+from .studio_scale import check_group_affine_envelope, check_scale_envelope
 
 ASSETS = REPOSITORY_ROOT / "editor" / "studio"
 MAX_BODY = 2 * 1024 * 1024
@@ -216,6 +216,16 @@ def _fit_authored_segment(
     return left, top, right - left, bottom - top
 
 
+def _opening_box(
+    document: dict[str, Any],
+    scene: EvaluatedScene,
+    scene_at: Callable[[int], EvaluatedScene],
+) -> tuple[float, float, float, float]:
+    if document["document_id"].startswith("document:studio-authored-"):
+        return _fit_authored_segment(document, scene, scene_at)
+    return _fit(scene)
+
+
 class Studio:
     def __init__(self, reference_bundle: Path = DEFAULT_REFERENCE_BUNDLE) -> None:
         self.reference_bundle = reference_bundle
@@ -249,12 +259,7 @@ class Studio:
             RevisionStore.create(document), ArtifactStore(), _geometry_backend_for
         )
         scene = session.studio_scene(0)
-        if box is not None:
-            new_box = box
-        elif document["document_id"].startswith("document:studio-authored-"):
-            new_box = _fit_authored_segment(document, scene, session.studio_scene)
-        else:
-            new_box = _fit(scene)
+        new_box = box if box is not None else _opening_box(document, scene, session.studio_scene)
         self._render(scene, new_box)
         self.box = new_box
         self.session = session
@@ -354,6 +359,7 @@ class Studio:
 
     def _show_preview(self, prepared: StudioPreparedEdit, tick: int) -> dict[str, Any]:
         self._check_group_scale(prepared)
+        self._check_group_keyframe_reopen(prepared)
         preview = self._preview_state(prepared, tick)
         scene = (
             self.session.studio_scene_for_edit(tick)
@@ -384,7 +390,23 @@ class Studio:
         opening_scene = check_scale_envelope(document, prepared.scene)
         # A Group Scale Track falls through to the normal opening-scene fit,
         # including in the authored-segment path.
-        self._render(opening_scene, _fit(opening_scene))
+        self._render(opening_scene, _opening_box(document, opening_scene, prepared.scene))
+
+    def _check_group_keyframe_reopen(self, prepared: StudioPreparedEdit) -> None:
+        preview = prepared.group_preview
+        if preview is None or not prepared.adds_group_keyframe:
+            return
+        document = prepared.document
+        target = next(
+            track["target"]
+            for track in document["animation"]["content"]
+            if track["id"] == preview["track"]
+        )
+        if target["property"] == "scale":
+            return  # The full R5 check also validates the ordinary opening render.
+        opening_scene = prepared.scene(0)
+        self._render(opening_scene, _opening_box(document, opening_scene, prepared.scene))
+        check_group_affine_envelope(document, target["group"])
 
     def _accept_edit(
         self, prepared: StudioPreparedEdit, tick: int, *, fit: bool = False
@@ -394,6 +416,7 @@ class Studio:
         def project(candidate: StudioPreparedEdit) -> dict[str, Any]:
             nonlocal box
             self._check_group_scale(candidate)
+            self._check_group_keyframe_reopen(candidate)
             scene = candidate.scene(tick)
             if fit:
                 box = _fit(scene)

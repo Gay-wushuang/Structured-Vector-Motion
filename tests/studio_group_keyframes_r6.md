@@ -7,13 +7,13 @@ c3f02a69ef3b9b16e10d3a1e7b843be54a0f83cc. R5 §7 continues to apply.
 
 | Gate | Independent evidence |
 | --- | --- |
-| A1 | Real HTTP on Demo 001 and Spec 31 for all four channels. In-range and end insertion, equal-to-sample insertion, collision suffix, linear and ease-in-out, one Change and one child Revision. |
+| A1 | Real HTTP on Demo 001 and Spec 31 for all four channels. In-range and end insertion, equal-to-sample insertion, collision suffix, one Change and one child Revision. Fixed quarter- and three-quarter-interval samples distinguish linear from ease-in-out inside both new intervals and after appending a tail key. |
 | A2 | Seek after preview, reject overrides and accept the locked insertion. |
 | A3 | Invalid input, normal open/Schema 400, runtime Policy preview and accept 403, stale Revision and candidate 409. |
 | A4 | Replace, cancel, reopen, concurrent accept, Undo/Redo, injected navigation evaluation and render failures, and an accept projection failure that can be retried. |
-| A5 | Zero and negative scale and a finite-scale counterexample. The changed Demo 001 fixture renders at the insertion tick 24 and fails at tick 25. Both production boundaries must reject the candidate without partial publication. |
+| A5 | Zero and negative scale and a finite-scale counterexample. The changed Demo 001 fixture renders at the insertion tick 24 and fails at tick 25. Two finite translate.x insertions on an already scaled Group render at tick 24 and fail at tick 0 or 25. Both production boundaries must reject without partial publication. Normal open rejects the invalid opening frame and reopens the original document. |
 | A6 | Real Edge downloads the accepted project and FINAL SVG during preview, after cancel and after accept. A normal open of the download reproduces the same fixed-viewBox SVG bytes at each recorded tick. |
-| A7 | R5 track creation and R6 insertion, anchored acceptance, independent segment tokens and acceptance, and a generated Phase 1 reference bundle. The existing R5, Studio and Golden suites remain part of unittest discovery. |
+| A7 | R5 track creation and R6 insertion, anchored acceptance, independent segment tokens and acceptance, and a generated Phase 1 reference bundle. Static cubic-path Groups and Groups containing animated construction wrapped in Transform or Clip accept ordinary translation or rotation and reopen with identical FINAL samples. The existing R5, Studio and Golden suites remain part of unittest discovery. |
 
 Only the runtime-deny fixture bypasses the public Schema while opening the
 document. The preview-denial request runs real Policy. A temporary Policy
