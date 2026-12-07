@@ -48,9 +48,7 @@ tracks = {track["target"]["property"]: track for track in document["animation"][
 translation = tracks["translate.x"]
 rotation = tracks["rotation_degrees"]
 indices = (0, 2) if interior else (2,)
-translation["keyframes"] = [
-    dict(translation["keyframes"][index], value=0) for index in indices
-]
+translation["keyframes"] = [dict(translation["keyframes"][index], value=0) for index in indices]
 rotation_keys = ((0, 0), (24, 0), (25, 180)) if interior else ((0, 180), (24, 0), (48, 0))
 rotation["keyframes"] = [
     dict(key, tick=tick, value=value)
@@ -58,8 +56,10 @@ rotation["keyframes"] = [
 ]
 document["animation"]["content"] = [translation, rotation]
 
+
 def action(studio, name, **fields):
     return studio.action(dict(action=name, revision=studio.head, **fields))
+
 
 studio = Studio()
 action(studio, "open", document=document)

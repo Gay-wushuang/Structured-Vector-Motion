@@ -34,17 +34,17 @@ from svm.studio import Studio
 document = json.loads(
     Path("examples/023-group-transform-motion.svm.json").read_text(encoding="utf-8")
 )
-operation = next(
-    op for op in document["construction"]["operations"] if op["id"] == "op:block-a"
-)
+operation = next(op for op in document["construction"]["operations"] if op["id"] == "op:block-a")
 operation.update(
     type="CreatePath",
     parameters={"d": "M 0 0 L 1 0 L 1 1 Z", "bounds": [0, 0, 1, 1]},
 )
 studio = Studio()
 
+
 def action(name, **fields):
     return studio.action(dict(action=name, revision=studio.head, **fields))
+
 
 opened = action("open", document=document)
 assert "FINAL" in studio.state(12)["svg"]
