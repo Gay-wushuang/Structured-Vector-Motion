@@ -64,6 +64,22 @@ else:
 
 **关闭条件**。补上可证明安全的静态路径范围，至少恢复上述普通线段路径用例，保留对真正缺少安全证明的候选的拒绝。按受支持的路径指令和数值范围建立保守界，校验现有成员几何与 Camera 组合。若产品选择收窄支持域，需以新的签收契约明确非 scale 通道的几何限制。复测应覆盖正常 HTTP 预览、接受、重开与固定 tick FINAL 比对，同时保留两组极端反例在预览与接受端的原子拒绝。
 
+## 同类常规几何对照
+
+基于同一个 Spec 31 工作副本，仅替换 `entity:block-a` 的构造或加一条矩形自身的 `x` 轨。每组都先正常打开并渲染 tick 0、6、12、18、25、48、60，再在 `track:group-translate-x` 的 tick 12 插入 `0.25`，在 tick 18 接受后重开。路径未参与插入的目标和参数变化。相同脚本在两套源树运行，成功用例在固定 viewBox 上逐字节比较七个 FINAL 样本。
+
+| 目标组成员 | `a010c3a` | `385abe7` |
+| --- | --- | --- |
+| 原矩形/椭圆、静态 Transform、静态 Clip | 通过 | 通过 |
+| 三角形 CreatePath、静态 cubic CreatePath、Transform 包裹 CreatePath | 通过 | 拒绝，几何类型 `path_data` |
+| ConvertToPath 包裹矩形、静态 PathToPolygon | 通过 | 通过 |
+| 直接绑定动画矩形 | 通过 | 通过 |
+| Transform 包裹动画矩形、Clip 包裹动画矩形 | 通过 | 拒绝，构造动画带有下游操作 |
+
+其中 cubic 路径为 `M 0 0 C 0 1 1 1 1 0 Z`，bounds 为 `[0,0,1,0.75]`。Transform 使用矩阵 `[1,0,0,1,0.1,0.2]`。动画矩形为 Spec 31 原 `op:block-a`，附加合法线性 Track 将矩形 `x` 从 tick 0 的 `-0.5` 改到 tick 48 的 `-0.3`。Clip 的遮罩为静态矩形 `{x:-0.45,y:-0.2,width:0.2,height:0.3}`，原矩形仍作 content。Transform 和 Clip 的输出绑定到 `entity:block-a`。11 组原候选均完成预览、接受和重开。新候选有 5 组拒绝，均在预览时保持原 head。
+
+因此同类兼容门槛还应包含**目标组内有界的动画上游经 Transform/Clip 传递**。当前检查见 `svm/studio_scale.py:167–172`，只要目标成员依赖闭包中存在动画上游与下游操作便拒绝。修复静态 Path 只能关闭其中一类拒绝。对已支持的有界构造操作传播输入范围，或明确签收范围限制后再重审。组外的无关动画构造仍通过。[下游短路判定](https://github.com/Gay-wushuang/Structured-Vector-Motion/blob/385abe7f4a3f0096c4de8394f13c0be953182094/svm/studio_scale.py#L167-L172)
+
 ## 已复验的修复
 
 - 直接用旧报告的两组原参数在正常 HTTP 复跑。早于首键的变体在启动取景检查即 400，区间内变体在目标组全区间检查 400。两次都保留 head、Document、DAG、Redo、已接受 Runtime 和原 pending。通过 Session 测试缝暂存原 Proposal，单独走 HTTP 接受，两次均为 400，活动候选仍有效。取消后可重开原工程。直接 scale 插键继续走 R5 的全景范围证明。[重开及范围检查](https://github.com/Gay-wushuang/Structured-Vector-Motion/blob/385abe7f4a3f0096c4de8394f13c0be953182094/svm/studio.py#L374-L424) · [独立两边界测试](https://github.com/Gay-wushuang/Structured-Vector-Motion/blob/385abe7f4a3f0096c4de8394f13c0be953182094/tests/test_studio_group_keyframes_r6.py#L493-L544)
