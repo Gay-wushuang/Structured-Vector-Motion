@@ -101,7 +101,9 @@ except ValueError as exc:
 | `python -B -m unittest -v test_studio_group_keyframes_r6 test_studio_group_motion_r5 test_studio test_editor_motion test_anchored_regeneration`，`PYTHONPATH=tests` | 62 项通过，55.278 秒 |
 | `node tests/studio_group_keyframes_r6_edge.cjs`，`SVM_R6_EXPECT_SHA=a010c3a852b8843374c24152b79b978577741a85`，Playwright Core 1.58.2 和新的外部临时目录 | 退出 0。每份 fixture 的 6 个 FINAL 样本重开前后逐字节相同 |
 | `python -m ruff format --check --no-cache .`、`python -m ruff check --no-cache .`、`python -m pyright --pythonpath <Python 3.12.10>`、`node --check editor/studio/studio.js`、`git diff --check c3f02a6 HEAD` | 均通过 |
-| `python -B -m unittest discover -s tests -v` | 审查报告起草时运行中 |
-| 远端 push [CI #264](https://github.com/Gay-wushuang/Structured-Vector-Motion/actions/runs/47655985192) | 关联 `a010c3a`。报告起草时四格仍在运行。未发现该候选的 PR 合并快照运行。 |
+| `python -B -m unittest discover -s tests -v` | 572 项通过，588.255 秒，无跳过 |
+| 远端 push [CI #264](https://github.com/Gay-wushuang/Structured-Vector-Motion/actions/runs/47655985192) | 四格成功。逐格核对 checkout 均为完整候选 SHA `a010c3a852b8843374c24152b79b978577741a85`，各通过 572 项全量测试和 7 项 Armor 测试。此运行由 push 触发。 |
+
+2026-12-07 核验了 [Ubuntu 3.11](https://github.com/Gay-wushuang/Structured-Vector-Motion/actions/runs/47655985192/job/146102361254)、[Ubuntu 3.12](https://github.com/Gay-wushuang/Structured-Vector-Motion/actions/runs/47655985192/job/146102361271)、[Windows 3.11](https://github.com/Gay-wushuang/Structured-Vector-Motion/actions/runs/47655985192/job/146102361252)、[Windows 3.12](https://github.com/Gay-wushuang/Structured-Vector-Motion/actions/runs/47655985192/job/146102361049) 四份作业日志。直接复跑本报告的两个脚本变体，原候选仍接受两次插入。第一组的 tick 0 与普通重开失败，区间内变体的 tick 25 在重开前后均无法渲染。远端 R6 集成分支仍指向本报告所审 SHA，结论保持 **BLOCKED**。
 
 修复后以新的完整集成 SHA 重新复测阻断用例，并重新绑定契约、独立测试、浏览器与 Actions 实际 checkout。
