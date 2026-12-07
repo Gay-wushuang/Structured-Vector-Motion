@@ -62,7 +62,7 @@ else:
     print("preview, accept, reopen OK")
 ```
 
-**关闭条件**。补上可证明安全的静态路径范围，至少恢复上述普通线段路径用例，保留对真正缺少安全证明的候选的拒绝。按受支持的路径指令和数值范围建立保守界，校验现有成员几何与 Camera 组合。若产品选择收窄支持域，需以新的签收契约明确非 scale 通道的几何限制。复测应覆盖正常 HTTP 预览、接受、重开与固定 tick FINAL 比对，同时保留两组极端反例在预览与接受端的原子拒绝。
+**关闭条件**。恢复普通静态路径以及下表的动画 Transform 和 Clip 用例。非 scale 插键需要证明实际变更的 Group 仿射系数和 Camera 组合在全时域内有限，并精确复验普通开档的 tick 0 取景及 FINAL 渲染。直接 scale 保留 R5 的全场景、全区间要求。复测应覆盖正常 HTTP 预览、接受、重开与固定 tick FINAL 比对，以及两组极端反例在预览与接受端的原子拒绝。
 
 ## 同类常规几何对照
 
@@ -78,7 +78,13 @@ else:
 
 其中 cubic 路径为 `M 0 0 C 0 1 1 1 1 0 Z`，bounds 为 `[0,0,1,0.75]`。Transform 使用矩阵 `[1,0,0,1,0.1,0.2]`。动画矩形为 Spec 31 原 `op:block-a`，附加合法线性 Track 将矩形 `x` 从 tick 0 的 `-0.5` 改到 tick 48 的 `-0.3`。Clip 的遮罩为静态矩形 `{x:-0.45,y:-0.2,width:0.2,height:0.3}`，原矩形仍作 content。Transform 和 Clip 的输出绑定到 `entity:block-a`。11 组原候选均完成预览、接受和重开。新候选有 5 组拒绝，均在预览时保持原 head。
 
-因此同类兼容门槛还应包含**目标组内有界的动画上游经 Transform/Clip 传递**。当前检查见 `svm/studio_scale.py:167–172`，只要目标成员依赖闭包中存在动画上游与下游操作便拒绝。修复静态 Path 只能关闭其中一类拒绝。对已支持的有界构造操作传播输入范围，或明确签收范围限制后再重审。组外的无关动画构造仍通过。[下游短路判定](https://github.com/Gay-wushuang/Structured-Vector-Motion/blob/385abe7f4a3f0096c4de8394f13c0be953182094/svm/studio_scale.py#L167-L172)
+因此同类兼容门槛还应包含**目标组内有界的动画上游经 Transform/Clip 传递**。当前检查见 `svm/studio_scale.py:167–172`，只要目标成员依赖闭包中存在动画上游与下游操作便拒绝。修复静态 Path 只能关闭其中一类拒绝。目标组合变换检查应接纳这些可正常取样的成员构造，组外的无关动画构造也应继续通过。[下游短路判定](https://github.com/Gay-wushuang/Structured-Vector-Motion/blob/385abe7f4a3f0096c4de8394f13c0be953182094/svm/studio_scale.py#L167-L172)
+
+## 下一候选的数值边界
+
+普通开档在 tick 0 取得场景、计算起始取景并渲染 FINAL。开档后，固定取景取样使用已有的 viewBox。SVG 渲染器以嵌套元素分别输出 Camera、Group 和成员已有的变换。新增 Group 键不会改变成员的构造输入。固定取景下的 Group 校验据此可从成员构造类型中独立出来。直接 scale 仍以 R5 证明覆盖成员几何。[普通开档](https://github.com/Gay-wushuang/Structured-Vector-Motion/blob/385abe7f4a3f0096c4de8394f13c0be953182094/svm/studio.py#L246-L263) · [固定取景](https://github.com/Gay-wushuang/Structured-Vector-Motion/blob/385abe7f4a3f0096c4de8394f13c0be953182094/svm/studio.py#L286-L325) · [SVG 嵌套矩阵](https://github.com/Gay-wushuang/Structured-Vector-Motion/blob/385abe7f4a3f0096c4de8394f13c0be953182094/svm/renderers/svg.py#L108-L130)
+
+复验应覆盖运行时的浮点运算顺序与规范化。Group 平移分量先把位移和原点相加，再按顺序减去两个乘积。即使按实数算出的最终系数有限，中间运算也可能溢出。Camera 及其与 Group 的组合也需要检查实际乘加和规范化结果。截至此报告，没有复现超出上述边界的新增普通开档或固定取景失败。新实现仍需按其确切候选 SHA 独立复测。[实际矩阵运算](https://github.com/Gay-wushuang/Structured-Vector-Motion/blob/385abe7f4a3f0096c4de8394f13c0be953182094/svm/scene.py#L106-L148)
 
 ## 已复验的修复
 
@@ -96,7 +102,7 @@ Windows / Python 3.12.10，工作树 HEAD 为 `385abe7f4a3f0096c4de8394f13c0be95
 | `python -B -m unittest -v test_studio_group_keyframes_r6 test_studio_group_authoring test_studio_group_motion_r5 test_studio test_editor_motion test_anchored_regeneration`，`PYTHONPATH=tests` | 83 项通过，53.984 秒 |
 | `node tests/studio_group_keyframes_r6_edge.cjs`，`SVM_R6_EXPECT_SHA=385abe7f4a3f0096c4de8394f13c0be953182094`，独立外部临时输出目录 | 退出 0，2 个工程及 12 个重开 FINAL 样本通过 |
 | Ruff format、Ruff check、Pyright、`node --check editor/studio/studio.js`、`git diff --check a010c3a HEAD` | 均通过 |
-| `python -B -m unittest discover -s tests -v` | 首次记录时运行中 |
-| [Push CI #270](https://github.com/Gay-wushuang/Structured-Vector-Motion/actions/runs/47741734365) | 关联 `385abe7`，首次记录时四格运行中 |
+| `python -B -m unittest discover -s tests -v` | 576 项通过，505.354 秒，无跳过 |
+| [Push CI #270](https://github.com/Gay-wushuang/Structured-Vector-Motion/actions/runs/47741734365) | 四格成功。四份日志的实际 git checkout 均为审查 SHA，每格 576 项全套测试及 7 项 Armor 研究测试通过 |
 
 当前候选应保留为新的兼容性回归证据。修复后对新完整 SHA 复跑静态 Path 正例和两个极端负例，并重新绑定 CI 实际 checkout 与浏览器记录。
