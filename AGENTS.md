@@ -5,11 +5,12 @@ agents working on Structured Vector Motion (SVM).
 
 ## Project purpose
 
-SVM is a deterministic, non-destructive 2D construction computation model.
-Its primary artifact is a computable construction program, not an SVG, scene
-graph, editor UI, or animation timeline.
+Structured Vector Motion (SVM) is a visual media engineering program. Its Core
+is a deterministic, non-destructive 2D construction computation model. Its
+primary artifact is a computable construction program. SVG, evaluated scenes,
+and sampled frames are derived outputs. Editor state is separate.
 
-The v0.1 objective is to prove this loop:
+The Core v0.1 objective is to prove this loop:
 
 ```text
 Document
@@ -260,9 +261,32 @@ It exercises structural identity, atomic transactions, revisions, render stack
 changes, bindings, undo, and loading the old revision. Do not regress
 `SplitEntity` into an in-place geometry mutation.
 
-## Near-term roadmap
+## Program scope and priorities
 
-Work in this order unless the user explicitly changes priorities:
+The program has three independently developed domains.
+
+- A, Visual Structure Reconstruction, owns single-frame masks, geometry,
+  layer candidates, and editable structure. A defines and validates its own
+  Demo, Ground Truth, and acceptance criteria for visual reconstruction.
+- B, Temporal Motion, owns cross-frame identity and motion.
+- C, Video Restoration, owns authorized pixel repair and derived media output.
+
+B and C can develop and validate their own deliverables with their own
+fixtures in parallel with A. The strict A → B → C sequence applies
+only during cross-domain integration. Validate A's handoff to B before
+validating B's handoff to C. The historical 5–10 second authored Ground
+Truth Demo remains a Motion reference.
+
+`docs/program/SVM_PROGRAM_ROADMAP.md` is a draft. Use it for program priorities
+and stage gates only after explicit approval by the planning lead. Until then,
+continue to follow the existing frozen specifications and acceptance gates.
+Cross-domain sequencing does not replace independent domain acceptance.
+
+## Existing Core roadmap
+
+This section records the v0.1 development sequence. Until the program roadmap
+is approved, use the existing Core priorities unless the user explicitly
+changes them.
 
 Completed baseline:
 
@@ -351,7 +375,8 @@ Next milestones:
     around a fixed origin at evaluation time without rewriting member state.
 24. The Group Transform Motion Authoring Slice animates only translate x/y,
     rotation, and uniform scale through explicit Tracks while origin stays static.
-    The next action is the 5–10 second authored Ground Truth Demo, not more Core.
+    At that stage, the 5–10 second authored Ground Truth Demo was the next
+    Motion milestone.
 25. Easing v0 adds one versioned deterministic smoothstep `ease-in-out` curve
     after Demo 001 identified linear velocity changes as the first quality limit.
 26. Style / Opacity Motion v0 adds numeric Entity opacity and discrete held fill
