@@ -115,3 +115,18 @@ Session/HTTP/Inspector 及独立测试。Core、Schema、既有范围证明、Sp
 597 项 unittest 和 7 项 Armor。集成分支继续指向同提交独立审查已签收的
 `03a983594a31c36d8039a88848e6952be9634909`。
 [main CI](https://github.com/Gay-wushuang/Structured-Vector-Motion/actions/runs/48313068098) · [Windows 3.11](https://github.com/Gay-wushuang/Structured-Vector-Motion/actions/runs/48313068098/job/148335089690) · [Windows 3.12](https://github.com/Gay-wushuang/Structured-Vector-Motion/actions/runs/48313068098/job/148335090452) · [Ubuntu 3.11](https://github.com/Gay-wushuang/Structured-Vector-Motion/actions/runs/48313068098/job/148335090343) · [Ubuntu 3.12](https://github.com/Gay-wushuang/Structured-Vector-Motion/actions/runs/48313068098/job/148335090224)
+
+## 固定数值采样补验
+
+独立测试分支在已签收候选 `03a983594a31c36d8039a88848e6952be9634909` 上追加
+`37f15bcac09090cb724c6b70861f9fcc8825d6ce`。该提交只涉及测试与验证说明。
+正常 Studio HTTP 在 Spec 31 旋转轨改动中间键及末键后，验证相邻插值段的
+linear 与 ease-in-out 固定数值，并覆盖末键后至 tick 1,000,000 的保持值。
+接受时移动播放头仍只改变取样位置。
+[补测提交](https://github.com/Gay-wushuang/Structured-Vector-Motion/commit/37f15bcac09090cb724c6b70861f9fcc8825d6ce)
+
+补测的四格 CI 均实际检出补测 SHA，每格通过 598 项 unittest 和 7 项 Armor。
+同 SHA 的 Edge 复跑覆盖 Demo 001 与 Spec 31，各 6 个固定取景的 FINAL SVG 样本在
+重开前后逐字节一致。补验记录归独立测试分支，正式发布记录仍绑定上游
+`main` 的 `5103840f3ef6ee7aa6f474a77865576bdb98ccae` 及其四格 CI。
+[补验 CI](https://github.com/Gay-wushuang/Structured-Vector-Motion/actions/runs/48316843977)
