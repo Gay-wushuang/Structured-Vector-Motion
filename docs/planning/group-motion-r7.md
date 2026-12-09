@@ -78,7 +78,7 @@ rotation、scale 的普通 Proposal 补齐其余改值。既有 HTTP 端点和 P
 | 独立测试 | 夹具 `42a5a62b55b563f722c8606c0ab9aaf6bba6056f` · HTTP / Edge `080c81d9309fd4c1f41914e76db91281454ca652` |
 | 集成候选 | `03a983594a31c36d8039a88848e6952be9634909` · [四格 CI](https://github.com/Gay-wushuang/Structured-Vector-Motion/actions/runs/48081711655) |
 | 独立审查 | `f8243f71c68216291a63605db5d137e7173aaea6` · PASS · [审查报告](https://github.com/Gay-wushuang/Structured-Vector-Motion/blob/f8243f71c68216291a63605db5d137e7173aaea6/docs/reviews/r7-group-keyframe-edit-03a9835.md) |
-| 上游 main | 发布基线 `51dabfdcded91570ebb1321e0c653d48cffa037a` · [策划分支的发布复核](https://github.com/Gay-wushuang/Structured-Vector-Motion/blob/agent/planning-r7-group-keyframe-edit/docs/planning/group-motion-r7.md) |
+| 上游 main | `5103840f3ef6ee7aa6f474a77865576bdb98ccae` · [main 四格 CI](https://github.com/Gay-wushuang/Structured-Vector-Motion/actions/runs/48313068098) |
 
 只读预审在固定基线上证实，旧接口允许某些当前帧可用、后续帧或开档失败的有限
 值。旧锚定重做相同请求还会复用候选标识。R7 的两类新候选包含范围证明和新令牌，
@@ -101,3 +101,17 @@ Session/HTTP/Inspector 及独立测试。Core、Schema、既有范围证明、Sp
 #18 和 CI workflow 保持基线。专用本地 `main` 快进到候选并汇入本签收记录，
 发布提交相较已审候选的唯一文件差异为此台账。发布后在策划分支登记远端 SHA
 和 main 四格复核结果。
+
+## 上游发布复核
+
+2026-12-09（Asia/Shanghai），干净本地 `main` 的发布提交
+`5103840f3ef6ee7aa6f474a77865576bdb98ccae` 通过 597 项 unittest、7 项 Armor、
+14 项 CLI/Golden 冒烟、Ruff、Pyright、JS 语法与两套真实 Edge 回放。该提交相对
+已审候选的唯一差异为本文档的签收记录。推送前再次确认上游仍是派工基线，随后
+非强制直推。远端 ref 与已验证发布 SHA 一致。
+[发布提交](https://github.com/Gay-wushuang/Structured-Vector-Motion/commit/5103840f3ef6ee7aa6f474a77865576bdb98ccae)
+
+`main` 的 push CI 四格全部通过。四份日志实际 checkout 均为发布 SHA，每格通过
+597 项 unittest 和 7 项 Armor。集成分支继续指向同提交独立审查已签收的
+`03a983594a31c36d8039a88848e6952be9634909`。
+[main CI](https://github.com/Gay-wushuang/Structured-Vector-Motion/actions/runs/48313068098) · [Windows 3.11](https://github.com/Gay-wushuang/Structured-Vector-Motion/actions/runs/48313068098/job/148335089690) · [Windows 3.12](https://github.com/Gay-wushuang/Structured-Vector-Motion/actions/runs/48313068098/job/148335090452) · [Ubuntu 3.11](https://github.com/Gay-wushuang/Structured-Vector-Motion/actions/runs/48313068098/job/148335090343) · [Ubuntu 3.12](https://github.com/Gay-wushuang/Structured-Vector-Motion/actions/runs/48313068098/job/148335090224)
