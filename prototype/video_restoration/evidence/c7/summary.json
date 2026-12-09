@@ -1,0 +1,82 @@
+{
+  "acceptance_run": {
+    "aligned_donor_pairs": 0,
+    "authorization_id": "sha256:4cbaf126e171fa5f24661a763aba7491222429f8a5e0c20b42f9e5883c601b82",
+    "case": "valid",
+    "defect_changed_pixels": 720,
+    "excluded_donor_frames": 0,
+    "excluded_donor_pixel_samples": 746,
+    "ghost_changed_pixels": 608,
+    "hint_status": "USABLE",
+    "hint_used_in_donor_selection": true,
+    "media_status": "VERIFIED",
+    "output_frames_digest": "sha256:06f35e69ea09fd02f28d0bb7bba226482ad3b74c03ba6da5ed81ed5e28869b2d",
+    "output_matches_standalone": true,
+    "outside_authorized_changed_pixels": 0,
+    "photometric_changed_pixels": 12096,
+    "requested_pixels": 1328,
+    "resolved_pixels": 1328,
+    "run_id": "run:ba61b12d5ceaa15992f1dff6e7b8c9671ef00a4ef10224090c5d8de11989d0cc",
+    "source_unchanged": true,
+    "status": "COMPLETE",
+    "unresolved_pixels": 0
+  },
+  "baseline": "f4365ffe3f677f88f326d811168e4e6d2779d852",
+  "byte_identical_second_run": {
+    "after.mp4": true,
+    "before.mp4": true,
+    "comparison.mp4": true,
+    "metrics.json": true,
+    "preview-after-tick-0008.png": true,
+    "preview-before-tick-0008.png": true,
+    "preview-comparison-tick-0008.png": true,
+    "run-manifest.json": true,
+    "run.log": true,
+    "video-export-manifest.json": true
+  },
+  "clean_reference_metrics": {
+    "defect_rgb_mae_dn": {
+      "after": 0.0,
+      "before": 69.69166666666666
+    },
+    "full_frame_rgb_mae_dn": {
+      "after": 4.449516296386719,
+      "before": 4.53849622938368
+    },
+    "ghost_rgb_mae_dn": {
+      "after": 0.0,
+      "before": 28.288377192982455
+    },
+    "roi_rgb_mae_dn": {
+      "after": 4.312443310657597,
+      "before": 4.643020912068531
+    }
+  },
+  "generalization_claimed": false,
+  "input_immutable": true,
+  "profile": "svm-c7-video-restoration@0.1",
+  "real_video": false,
+  "scenario_kind": "controlled-synthetic",
+  "standalone_run": {
+    "aligned_donor_pairs": 0,
+    "authorization_id": "sha256:4cbaf126e171fa5f24661a763aba7491222429f8a5e0c20b42f9e5883c601b82",
+    "case": "standalone",
+    "defect_changed_pixels": 720,
+    "excluded_donor_frames": 0,
+    "excluded_donor_pixel_samples": 0,
+    "ghost_changed_pixels": 608,
+    "hint_status": "ABSENT",
+    "hint_used_in_donor_selection": false,
+    "media_status": "SKIPPED",
+    "output_frames_digest": "sha256:06f35e69ea09fd02f28d0bb7bba226482ad3b74c03ba6da5ed81ed5e28869b2d",
+    "output_matches_standalone": true,
+    "outside_authorized_changed_pixels": 0,
+    "photometric_changed_pixels": 12096,
+    "requested_pixels": 1328,
+    "resolved_pixels": 1328,
+    "run_id": "run:492d57432bcfdf9713394d1c591c063064497449f2543e863d30db10bf669840",
+    "source_unchanged": true,
+    "status": "COMPLETE",
+    "unresolved_pixels": 0
+  }
+}

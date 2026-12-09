@@ -1,0 +1,31 @@
+{
+  "B-P-01": [
+    "inference:correspondence:13cbf4873160d2df45bab5cf536f99005881de7463f0558edd47365e5be321ba",
+    "inference:correspondence:352391a9b89e67d2be3c4840a137eeed7ec57333fbd15186a4911119961fa4cf",
+    "inference:correspondence:f70f8145460c9713d3bd68868f379a101b523429def5931fc7197c23be52f0d3"
+  ],
+  "B-P-02": [
+    "inference:correspondence:4d50ef92496050168184cb6eabfedfc5ce2b305dd05dcf21d63968a877b7e08a",
+    "inference:correspondence:6a9f0882b91c76dfc989007fe2f4ee8d185ea5262a38ea05befa73bad92173b5",
+    "inference:correspondence:751d0995670f57a07f7c5ea98b6f10ed1e9c2180cd76c43af1ee875571842578",
+    "inference:correspondence:91c6ba86cb9ccdb3877c8e554dabad90b3d1f23dbb2bcdff2073f3b5bd8dd525",
+    "inference:correspondence:bea58fa401dd63c237ad405800591b1f449d691f66e5e3858de111677cf36e74"
+  ],
+  "B-P-11": [
+    "inference:correspondence:69b8994a7bb20c7af6409116a617dec891cfec11102505f721e3f8ec134ffaef",
+    "inference:correspondence:cfaa15809846573663596e445e1beb13e2ef20f984b90c1e39e40b60f430c14c",
+    "inference:correspondence:f06183ba1d28a9d47ed8b42e5c681af3adda5fc66efe2cac10df8f2c22b6c90f"
+  ],
+  "B-P-12": [
+    "inference:correspondence:1226fe2d88c69bfbcd967da8071565fea9154f813b5565ecf22a80dee4ee700c",
+    "inference:correspondence:3e4d05d093d6819913966d6683b283a37c5ebbfd67af0bb6488c1dfb42a9a5ef",
+    "inference:correspondence:571f2cbc29d1a59a3a0036a40bd1ceb62e10c927aa6d0a84d288507694831ba0",
+    "inference:correspondence:874554c88b857004a326b6a7cd20343a4b9a3919c80f79b65e7cfea920488cc5"
+  ],
+  "B-K-04": [
+    "inference:correspondence:f70f8145460c9713d3bd68868f379a101b523429def5931fc7197c23be52f0d3"
+  ],
+  "B-K-14": [
+    "inference:correspondence:cfaa15809846573663596e445e1beb13e2ef20f984b90c1e39e40b60f430c14c"
+  ]
+}
