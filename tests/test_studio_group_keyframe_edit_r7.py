@@ -111,6 +111,41 @@ class StudioGroupValueEditR7Test(unittest.TestCase):
                 self.assertEqual(undone["svg"], base[0]["svg"])
                 self.assertEqual(self.action("redo", tick=48), accepted)
 
+    def test_e2_fixed_samples_follow_interpolation_and_hold_edited_tail(self):
+        samples = {
+            "linear": ((8, 24, 28, 20, 16), (34, 38, 40)),
+            "ease-in-out": ((5, 27, 29.5, 18.5, 16), (33.25, 38.75, 40)),
+        }
+        for interpolation, (middle_samples, tail_samples) in samples.items():
+            with self.subTest(interpolation=interpolation):
+                document = r5.load_document(r5.SPEC_EXAMPLE)
+                document["animation"]["semantics_version"] = "svm-motion@0.4"
+                track_id = f.SPEC_TRACKS["rotation_degrees"]
+                track = r6.track_by_id(document, track_id)
+                track["interpolation"] = interpolation
+                for key, value in zip(track["keyframes"], (0, 8, 16), strict=True):
+                    key["value"] = value
+                self.action("open", document=document)
+
+                # Interior samples at one quarter and three quarters
+                # distinguish linear from smoothstep on both adjacent intervals.
+                middle = f.ExistingKeyEdit(document, track_id, 24, 32)
+                pending = self.preview(middle)
+                accepted = self.action(ACCEPT, tick=60, preview=pending["id"])
+                self.assertEqual(accepted["document"], middle.with_replacement())
+                for tick, value in zip((6, 18, 30, 42, 60), middle_samples, strict=True):
+                    self.assertEqual(self.state(tick)["motionValues"][track_id], value, tick)
+
+                tail = f.ExistingKeyEdit(accepted["document"], track_id, 48, 40)
+                pending = self.preview(tail)
+                accepted = self.action(ACCEPT, tick=0, preview=pending["id"])
+                self.assertEqual(accepted["document"], tail.with_replacement())
+                for tick, value in zip((30, 42, 60), tail_samples, strict=True):
+                    self.assertEqual(self.state(tick)["motionValues"][track_id], value, tick)
+                self.assertEqual(self.state(24)["motionValues"][track_id], 32)
+                self.assertEqual(self.state(48)["motionValues"][track_id], 40)
+                self.assertEqual(self.state(1_000_000)["motionValues"][track_id], 40)
+
     def test_e3_invalid_input_and_confirm_overrides_preserve_active_candidate(self):
         case = f.spec_edit("rotation_degrees", 24)
         self.action("open", document=case.document)

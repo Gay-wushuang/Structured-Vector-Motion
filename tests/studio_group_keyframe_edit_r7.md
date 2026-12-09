@@ -69,7 +69,7 @@ Use a clean checkout of the implementation or integrated candidate.
 
 | Gate | Evidence |
 | --- | --- |
-| E1 and E2 | Unified ordinary/anchored HTTP route, tick 0, original key/tick and one Change, deferred confirmation, Undo/Redo and both easing records |
+| E1 and E2 | Unified ordinary/anchored HTTP route, tick 0, original key/tick and one Change, deferred confirmation, Undo/Redo, and fixed numerical samples in both adjacent intervals and the last-key hold for linear and ease-in-out |
 | E3 | Request and target validation, real Policy 403 from ordinary open, stale Revision and candidate 409 |
 | E4 | Replacement across modes, explicit cancel, concurrent confirmation, lost tokens after navigation/reopen, retry after render/evaluation faults |
 | E5 | Scale, Group and Camera counterexamples and acceptance revalidation, supported static path and moving Transform/Clip members |
