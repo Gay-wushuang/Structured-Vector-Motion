@@ -10,7 +10,9 @@ from __future__ import annotations
 
 import argparse
 import hashlib
+import io
 import json
+import math
 import os
 import re
 import stat
@@ -20,6 +22,12 @@ from pathlib import Path, PurePosixPath, PureWindowsPath
 from typing import Any, TypeGuard
 
 import mask_geometry as mg
+from PIL import Image, UnidentifiedImageError
+from shapely.errors import GEOSException
+from shapely.geometry import Polygon
+
+MAX_INPUT_BYTES = 16 * 1024 * 1024
+MAX_IMAGE_PIXELS = 4_000_000
 
 SCHEMA = "svm-a011-real-photo-manifest-0.1"
 SHA256_RE = re.compile(r"^sha256:[0-9a-f]{64}$")
@@ -93,7 +101,9 @@ def validate_manifest(
         "ok": ok,
         "status": status,
         "verified": status == "VERIFIED",
-        "admission_ready": status == "VERIFIED" and mode == "admission",
+        # The manifest is self-reported. This process cannot authenticate consent.
+        "admission_ready": False,
+        "human_authorization": "not_checked" if mode == "admission" else "not_applicable",
         "mode": mode,
         "repo_visibility": repo_visibility,
         "unverified_reasons": unverified,
@@ -360,6 +370,7 @@ def _validate_derived(
     image_block = manifest.get("image")
     storage = image_block.get("storage") if isinstance(image_block, dict) else "repo"
     base = external_root if storage == "external" else root
+    gray_image = None
     gray_resolution = _resolve_path(derived.get("gray8"), root, external_root, storage)
     if gray_resolution.status == "invalid":
         _error(
@@ -400,7 +411,7 @@ def _validate_derived(
                 gray_path, base, errors, "derived.gray8", "DERIVED_UNREADABLE"
             )
             if gray_bytes is not None:
-                gray_image = _decode_gray_bytes(gray_bytes)
+                gray_image = _decode_gray_bytes(gray_bytes, derived=True)
                 if gray_image is None:
                     _error(
                         errors,
@@ -469,7 +480,7 @@ def _validate_derived(
     )
     if binary_bytes is None:
         return None
-    binary = _decode_gray_bytes(binary_bytes)
+    binary = _decode_gray_bytes(binary_bytes, derived=True)
     if binary is None:
         _error(
             errors, "BINARY_UNREADABLE", "derived.binary_mask", "binary mask could not be decoded"
@@ -486,6 +497,17 @@ def _validate_derived(
             _error(
                 errors, "BINARY_SHA_MISMATCH", "derived.binary_mask_sha256", "bytes do not match"
             )
+    _, np = mg._opencv()
+    if image is not None and gray_image is not None and not np.array_equal(gray_image, image[2]):
+        _error(errors, "GRAY_DERIVATION", "derived.gray8", "does not match decoded original pixels")
+    polarity = derived.get("polarity")
+    if gray_image is not None and type(threshold) is int and 0 <= threshold <= 255:
+        if polarity in ("dark", "light"):
+            selected = gray_image <= threshold if polarity == "dark" else gray_image > threshold
+            if not np.array_equal(binary == 255, selected):
+                _error(
+                    errors, "MASK_DERIVATION", "derived.binary_mask", "threshold/polarity mismatch"
+                )
     return binary
 
 
@@ -536,6 +558,14 @@ def _validate_objects(
         holes = obj.get("holes", [])
         if not isinstance(holes, list):
             _error(errors, "HOLES_INVALID", f"{base}.holes", "holes must be a list")
+        if isinstance(polygon, list) and len(polygon) >= 3 and isinstance(holes, list):
+            if not _valid_polygon(polygon, holes):
+                _error(
+                    errors,
+                    "ANNOTATION_GEOMETRY",
+                    f"{base}.complete_polygon",
+                    "expected finite simple rings and holes strictly inside the contour",
+                )
         visibility = obj.get("visibility")
         if visibility not in VISIBILITIES:
             _error(
@@ -721,7 +751,7 @@ def _validate_objects(
                 f"{base}.visible_mask_sha256",
                 "admission requires a content hash for a visible mask",
             )
-        visible = _decode_gray_bytes(visible_bytes)
+        visible = _decode_gray_bytes(visible_bytes, derived=True)
         if visible is None:
             _error(
                 errors, "VISIBLE_UNREADABLE", f"{base}.visible_mask", "mask could not be decoded"
@@ -747,6 +777,35 @@ def _validate_objects(
                 f"{base}.visible_mask",
                 "visible mask escapes binary mask",
             )
+
+
+def _valid_polygon(outer: list[Any], holes: list[Any]) -> bool:
+    def valid_ring(ring: Any) -> bool:
+        return (
+            isinstance(ring, list)
+            and len(ring) >= 3
+            and all(
+                isinstance(point, (list, tuple))
+                and len(point) == 2
+                and all(type(value) in (int, float) and math.isfinite(value) for value in point)
+                for point in ring
+            )
+        )
+
+    try:
+        if not valid_ring(outer) or not all(valid_ring(hole) for hole in holes):
+            return False
+        shell = Polygon(outer)
+        if not shell.is_valid or not math.isfinite(shell.area) or shell.area <= 0:
+            return False
+        for hole in holes:
+            inner = Polygon(hole)
+            if not inner.is_valid or not shell.contains(inner) or shell.boundary.intersects(inner):
+                return False
+        polygon = Polygon(outer, holes)
+        return bool(polygon.is_valid and math.isfinite(polygon.area) and polygon.area > 0)
+    except (GEOSException, TypeError, ValueError, OverflowError):
+        return False
 
 
 def _validate_completion_source(
@@ -1024,10 +1083,12 @@ def _read_bytes(path: Path) -> bytes | None:
         return None
     try:
         opened = os.fstat(descriptor)
-        if not stat.S_ISREG(opened.st_mode):
+        if not stat.S_ISREG(opened.st_mode) or opened.st_size > MAX_INPUT_BYTES:
             return None
         with os.fdopen(descriptor, "rb", closefd=False) as handle:
-            content = handle.read()
+            content = handle.read(MAX_INPUT_BYTES + 1)
+        if len(content) > MAX_INPUT_BYTES:
+            return None
         current = os.stat(path)
     except OSError:
         return None
@@ -1081,10 +1142,32 @@ def _path_within(path: Path, base: Path) -> bool:
     return True
 
 
-def _decode_gray_bytes(content: bytes) -> Any | None:
+def _decode_gray_bytes(content: bytes, *, derived: bool = False) -> Any | None:
+    if not content or len(content) > MAX_INPUT_BYTES:
+        return None
+    try:
+        with Image.open(
+            io.BytesIO(content), formats=("PNG",) if derived else ("PNG", "JPEG")
+        ) as image:
+            size = image.size
+            if size[0] * size[1] > MAX_IMAGE_PIXELS or getattr(image, "n_frames", 1) != 1:
+                return None
+            if image.mode not in (("L",) if derived else ("L", "RGB")):
+                return None
+            if not derived and image.getexif().get(274, 1) != 1:
+                return None
+    except (UnidentifiedImageError, Image.DecompressionBombError, OSError, ValueError, SyntaxError):
+        return None
     cv2, np = mg._opencv()
     buffer = np.frombuffer(content, dtype=np.uint8)
-    return cv2.imdecode(buffer, cv2.IMREAD_GRAYSCALE)
+    flag = cv2.IMREAD_UNCHANGED if derived else cv2.IMREAD_GRAYSCALE | cv2.IMREAD_IGNORE_ORIENTATION
+    try:
+        decoded = cv2.imdecode(buffer, flag)
+    except cv2.error:
+        return None
+    if decoded is None or decoded.dtype != np.uint8 or decoded.shape != (size[1], size[0]):
+        return None
+    return decoded
 
 
 def _looks_like_path(text: str) -> bool:
@@ -1132,7 +1215,29 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--repo-visibility", choices=("public", "internal"), default="public")
     parser.add_argument("--external-root", default=None)
     arguments = parser.parse_args(argv)
-    manifest = json.loads(Path(arguments.manifest).read_text(encoding="utf-8"))
+    content = _read_bytes(Path(arguments.manifest))
+    try:
+        manifest = json.loads(content.decode("utf-8")) if content is not None else None
+    except (ValueError, RecursionError):
+        manifest = None
+    if not isinstance(manifest, dict):
+        print(
+            json.dumps(
+                {
+                    "ok": False,
+                    "status": "BLOCKED",
+                    "admission_ready": False,
+                    "errors": [
+                        {
+                            "code": "MANIFEST_INVALID",
+                            "path": "manifest",
+                            "message": "expected a readable JSON object",
+                        }
+                    ],
+                }
+            )
+        )
+        return 1
     result = validate_manifest(
         manifest,
         root=Path(arguments.root),
