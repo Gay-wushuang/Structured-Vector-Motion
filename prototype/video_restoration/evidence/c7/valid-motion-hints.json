@@ -1,0 +1,335 @@
+{
+  "camera_motion": "STATIC",
+  "clip_id": "c7-controlled",
+  "global_alignment": [],
+  "lineage": "MOCK_DEGRADED_INPUT",
+  "profile": "svm-c-mock-motion-hints@0.1",
+  "source": {
+    "frame_count": 24,
+    "frame_ticks": [
+      0,
+      1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      7,
+      8,
+      9,
+      10,
+      11,
+      12,
+      13,
+      14,
+      15,
+      16,
+      17,
+      18,
+      19,
+      20,
+      21,
+      22,
+      23
+    ],
+    "height": 256,
+    "pixel_format": "RGB8",
+    "ticks_per_second": 12,
+    "width": 256
+  },
+  "subjects": [
+    {
+      "frames": [
+        {
+          "bounds_xyxy": [
+            26,
+            118,
+            55,
+            139
+          ],
+          "confidence": 0.99,
+          "index": 0,
+          "status": "SUPPORTED",
+          "subject_occluded": false
+        },
+        {
+          "bounds_xyxy": [
+            31,
+            118,
+            60,
+            139
+          ],
+          "confidence": 0.99,
+          "index": 1,
+          "status": "SUPPORTED",
+          "subject_occluded": false
+        },
+        {
+          "bounds_xyxy": [
+            36,
+            119,
+            65,
+            140
+          ],
+          "confidence": 0.99,
+          "index": 2,
+          "status": "SUPPORTED",
+          "subject_occluded": false
+        },
+        {
+          "bounds_xyxy": [
+            41,
+            119,
+            70,
+            140
+          ],
+          "confidence": 0.99,
+          "index": 3,
+          "status": "SUPPORTED",
+          "subject_occluded": false
+        },
+        {
+          "bounds_xyxy": [
+            46,
+            120,
+            75,
+            141
+          ],
+          "confidence": 0.99,
+          "index": 4,
+          "status": "SUPPORTED",
+          "subject_occluded": false
+        },
+        {
+          "bounds_xyxy": [
+            51,
+            120,
+            80,
+            141
+          ],
+          "confidence": 0.99,
+          "index": 5,
+          "status": "SUPPORTED",
+          "subject_occluded": false
+        },
+        {
+          "bounds_xyxy": [
+            56,
+            120,
+            85,
+            141
+          ],
+          "confidence": 0.99,
+          "index": 6,
+          "status": "SUPPORTED",
+          "subject_occluded": false
+        },
+        {
+          "bounds_xyxy": [
+            61,
+            120,
+            90,
+            141
+          ],
+          "confidence": 0.99,
+          "index": 7,
+          "status": "SUPPORTED",
+          "subject_occluded": false
+        },
+        {
+          "bounds_xyxy": [
+            66,
+            119,
+            95,
+            140
+          ],
+          "confidence": 0.99,
+          "index": 8,
+          "status": "SUPPORTED",
+          "subject_occluded": false
+        },
+        {
+          "bounds_xyxy": [
+            71,
+            119,
+            100,
+            140
+          ],
+          "confidence": 0.99,
+          "index": 9,
+          "status": "SUPPORTED",
+          "subject_occluded": false
+        },
+        {
+          "bounds_xyxy": [
+            76,
+            118,
+            105,
+            139
+          ],
+          "confidence": 0.99,
+          "index": 10,
+          "status": "SUPPORTED",
+          "subject_occluded": false
+        },
+        {
+          "bounds_xyxy": [
+            81,
+            118,
+            110,
+            139
+          ],
+          "confidence": 0.99,
+          "index": 11,
+          "status": "SUPPORTED",
+          "subject_occluded": false
+        },
+        {
+          "bounds_xyxy": [
+            86,
+            118,
+            115,
+            139
+          ],
+          "confidence": 0.99,
+          "index": 12,
+          "status": "SUPPORTED",
+          "subject_occluded": false
+        },
+        {
+          "bounds_xyxy": [
+            91,
+            118,
+            120,
+            139
+          ],
+          "confidence": 0.99,
+          "index": 13,
+          "status": "SUPPORTED",
+          "subject_occluded": false
+        },
+        {
+          "bounds_xyxy": [
+            96,
+            119,
+            125,
+            140
+          ],
+          "confidence": 0.99,
+          "index": 14,
+          "status": "SUPPORTED",
+          "subject_occluded": false
+        },
+        {
+          "bounds_xyxy": [
+            101,
+            119,
+            130,
+            140
+          ],
+          "confidence": 0.99,
+          "index": 15,
+          "status": "SUPPORTED",
+          "subject_occluded": false
+        },
+        {
+          "bounds_xyxy": [
+            106,
+            120,
+            135,
+            141
+          ],
+          "confidence": 0.99,
+          "index": 16,
+          "status": "SUPPORTED",
+          "subject_occluded": false
+        },
+        {
+          "bounds_xyxy": [
+            111,
+            120,
+            140,
+            141
+          ],
+          "confidence": 0.99,
+          "index": 17,
+          "status": "SUPPORTED",
+          "subject_occluded": false
+        },
+        {
+          "bounds_xyxy": [
+            116,
+            120,
+            145,
+            141
+          ],
+          "confidence": 0.99,
+          "index": 18,
+          "status": "SUPPORTED",
+          "subject_occluded": false
+        },
+        {
+          "bounds_xyxy": [
+            121,
+            120,
+            150,
+            141
+          ],
+          "confidence": 0.99,
+          "index": 19,
+          "status": "SUPPORTED",
+          "subject_occluded": false
+        },
+        {
+          "bounds_xyxy": [
+            126,
+            119,
+            155,
+            140
+          ],
+          "confidence": 0.99,
+          "index": 20,
+          "status": "SUPPORTED",
+          "subject_occluded": false
+        },
+        {
+          "bounds_xyxy": [
+            131,
+            119,
+            160,
+            140
+          ],
+          "confidence": 0.99,
+          "index": 21,
+          "status": "SUPPORTED",
+          "subject_occluded": false
+        },
+        {
+          "bounds_xyxy": [
+            136,
+            118,
+            165,
+            139
+          ],
+          "confidence": 0.99,
+          "index": 22,
+          "status": "SUPPORTED",
+          "subject_occluded": false
+        },
+        {
+          "bounds_xyxy": [
+            141,
+            118,
+            170,
+            139
+          ],
+          "confidence": 0.99,
+          "index": 23,
+          "status": "SUPPORTED",
+          "subject_occluded": false
+        }
+      ],
+      "subject_id": "moving-target"
+    }
+  ]
+}

@@ -1,0 +1,70 @@
+{
+  "scenario": "identity-conflict",
+  "observation_schema": "svm-primitive-observations-0.1",
+  "canvas": [100, 100],
+  "schedule": [0, 1, 2, 3],
+  "frames": [
+    {
+      "tick": 0,
+      "primitives": [
+        {
+          "observation_id": "observation:object-a-0000",
+          "primitive_type": "ellipse",
+          "bounds": [10, 10, 20, 20],
+          "fill": "#FF0000"
+        }
+      ]
+    },
+    {
+      "tick": 1,
+      "primitives": [
+        {
+          "observation_id": "observation:object-a-0001",
+          "primitive_type": "ellipse",
+          "bounds": [12, 10, 22, 20],
+          "fill": "#FF0000"
+        }
+      ]
+    },
+    {
+      "tick": 2,
+      "primitives": [
+        {
+          "observation_id": "observation:object-b-0002",
+          "primitive_type": "ellipse",
+          "bounds": [14, 10, 24, 20],
+          "fill": "#FF0000"
+        }
+      ]
+    },
+    {
+      "tick": 3,
+      "primitives": [
+        {
+          "observation_id": "observation:object-b-0003",
+          "primitive_type": "ellipse",
+          "bounds": [16, 10, 26, 20],
+          "fill": "#FF0000"
+        }
+      ]
+    }
+  ],
+  "visibility": [],
+  "truth": {
+    "object_center_by_tick": {
+      "0": [15, 15],
+      "1": [17, 15],
+      "2": [19, 15],
+      "3": [21, 15]
+    },
+    "visible_ticks": [0, 1, 2, 3],
+    "occluded_ticks": [],
+    "unknown_ticks": [],
+    "identity_binding_ticks": [],
+    "failure_intervals": [],
+    "occlusion_intervals": [],
+    "identity_groups": {"object-a": [0, 1], "object-b": [2, 3]},
+    "bridge": [1, 2],
+    "note": "The 1->2 bridge is supported evidence but connects two already-promoted identities; promotion must reject atomically."
+  }
+}
