@@ -116,3 +116,20 @@ Edge 在 Demo 002 派生工程验证带 Style 的 CreatePath 建轨、halo 补�
 611 项 unittest 和 7 项 Armor。已签收整合候选为
 `88443f930ff69a0b5c578c0bdd543238e7662dd9`。
 [main CI](https://github.com/Gay-wushuang/Structured-Vector-Motion/actions/runs/49772461833) · [Windows 3.11](https://github.com/Gay-wushuang/Structured-Vector-Motion/actions/runs/49772461833/job/153334433186) · [Windows 3.12](https://github.com/Gay-wushuang/Structured-Vector-Motion/actions/runs/49772461833/job/153334433363) · [Ubuntu 3.11](https://github.com/Gay-wushuang/Structured-Vector-Motion/actions/runs/49772461833/job/153334433452) · [Ubuntu 3.12](https://github.com/Gay-wushuang/Structured-Vector-Motion/actions/runs/49772461833/job/153334433189)
+
+## Halo 时间轴补验
+
+实践线在 `36eb43a8b00d127cdf377f20d748878f2bdfb0cf` 上用 Edge 159.0.4402.55
+打开 Demo 002 工作副本，从时间轴选中 `track:halo-opacity`。三个 tick 的
+Inspector 数值和预览入口如下。
+
+| Tick | 显示值 | 预览入口 |
+| --- | --- | --- |
+| 24 | 0.8 | 修改已有键 |
+| 12 | 0.55 | 添加关键帧 |
+| 0 | 0.3 | 修改已有键 |
+
+实践复现还在 tick 12 预览以 0.45 补键，移动播放头到 tick 48 后接受，
+新键保留在 tick 12。证据文件为 `edge/timeline-selection.json`，SHA-256
+为 `a032a07d288fdd97990ce664950ebf57dc70e9c48c24ff336dd2ed8b2903d80e`。正式发布 SHA 为 `2fc3ff34720ffdf53eb609a0cc57f95836dca348`。
+[Demo 002](../../demo/002-style-rhythm/scene.svm.json) · [发布 CI](https://github.com/Gay-wushuang/Structured-Vector-Motion/actions/runs/49772461833)
