@@ -36,6 +36,7 @@ from .revisions import (
     PromotedGroup,
     PromoteGroupsChange,
     PromoteTemporalIdentityChange,
+    RebindTemporalIdentityChange,
     ReplaceObservedRotationTrackChange,
     ReplaceObservedScaleTrackChange,
     ReplaceObservedTranslationTracksChange,
@@ -282,6 +283,12 @@ def _verify_multi_gap_compensation(change: Any, resolved: dict[str, ArtifactSnap
     verify_multi_gap_compensation_change(change, resolved)
 
 
+def _verify_reappearance_rebinding(change: Any, resolved: dict[str, ArtifactSnapshot]) -> None:
+    from .adapters.reappearance_rebinding import verify_rebind_temporal_identity_change
+
+    verify_rebind_temporal_identity_change(change, resolved)
+
+
 def _verify_geometry_translation(change: Any, resolved: dict[str, ArtifactSnapshot]) -> None:
     from .adapters.geometry_translation_tracks import verify_geometry_translation_source
 
@@ -392,6 +399,10 @@ def _promote_temporal_identity(change: Any) -> tuple[Intent, ...]:
     )
 
 
+def _rebind_temporal_identity(change: Any) -> tuple[Intent, ...]:
+    return (("promote_temporal_identity", "document", change.candidate_id),)
+
+
 def _add_keyframe(change: Any) -> tuple[Intent, ...]:
     return (("add_keyframe", change.track_id, change.keyframe_id),)
 
@@ -479,6 +490,13 @@ CHANGE_AUTHORITIES = {
             frozenset({"promote_temporal_identity"}),
             _promote_temporal_identity,
             _verify_temporal_identity_promotion,
+        ),
+        ChangeAuthority(
+            RebindTemporalIdentityChange,
+            frozenset({"promote_temporal_identity"}),
+            _rebind_temporal_identity,
+            _verify_reappearance_rebinding,
+            _source_revision,
         ),
         ChangeAuthority(
             AttachObservedMotionEvidenceChange,

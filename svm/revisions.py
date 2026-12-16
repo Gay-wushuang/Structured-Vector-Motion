@@ -895,6 +895,77 @@ class PromoteTemporalIdentityChange:
 
 
 @dataclass(frozen=True)
+class RebindTemporalIdentityChange:
+    """Append forward reappearance bindings to exactly one existing identity."""
+
+    evidence_reference: dict[str, Any]
+    bridge_references: tuple[dict[str, Any], ...]
+    candidate_id: str
+    temporal_identity: dict[str, Any]
+    new_bindings: tuple[dict[str, Any], ...]
+    source_revision_id: str
+
+    @property
+    def references(self) -> tuple[dict[str, Any], ...]:
+        return (self.evidence_reference, *self.bridge_references)
+
+    def apply(self, document: dict[str, Any]) -> None:
+        accepted = {reference["id"]: reference for reference in document.get("references", [])}
+        if accepted.get(self.evidence_reference.get("id")) != self.evidence_reference:
+            raise DocumentError("Reappearance matching evidence must already be accepted")
+        if any(
+            accepted.get(reference.get("id")) != reference for reference in self.bridge_references
+        ):
+            raise DocumentError("Reappearance rebinding requires accepted R0 bridge evidence")
+        if not isinstance(self.candidate_id, str) or not self.candidate_id:
+            raise DocumentError("Reappearance rebinding requires one explicit candidate ID")
+        if not self.new_bindings:
+            raise DocumentError("Reappearance rebinding requires at least one new binding")
+        identities = document.get("temporal_identities", [])
+        matches = [
+            item for item in identities if item.get("id") == self.temporal_identity.get("id")
+        ]
+        if len(matches) != 1 or matches[0] != self.temporal_identity:
+            raise DocumentError("STALE_TEMPORAL_IDENTITY: reappearance baseline changed")
+        identity = matches[0]
+        bindings = identity["bindings"]
+        if not bindings:
+            raise DocumentError("Reappearance baseline identity has no observed binding")
+        owners = {
+            (binding["tick"], binding["observation_id"]): item["id"]
+            for item in identities
+            for binding in item["bindings"]
+        }
+        previous_tick = bindings[-1]["tick"]
+        appended: list[dict[str, Any]] = []
+        for binding in self.new_bindings:
+            if not isinstance(binding, dict) or set(binding) != {"tick", "observation_id"}:
+                raise DocumentError("Reappearance binding fields are invalid")
+            tick, observation_id = binding["tick"], binding["observation_id"]
+            if (
+                type(tick) is not int
+                or tick <= previous_tick
+                or not isinstance(observation_id, str)
+                or not observation_id.startswith("observation:")
+            ):
+                raise DocumentError(
+                    "Reappearance bindings must strictly extend the identity forward in tick order"
+                )
+            key = (tick, observation_id)
+            holder = owners.get(key)
+            if holder is not None and holder != identity["id"]:
+                raise DocumentError(
+                    "Reappearance binding would move an observation owned by another identity"
+                )
+            if key in owners:
+                raise DocumentError("Reappearance binding duplicates an existing binding")
+            owners[key] = identity["id"]
+            previous_tick = tick
+            appended.append({"tick": tick, "observation_id": observation_id})
+        bindings.extend(appended)
+
+
+@dataclass(frozen=True)
 class AttachSparseObservationPolicyChange:
     """Record an explicit short-gap policy after ordinary R1 promotion."""
 

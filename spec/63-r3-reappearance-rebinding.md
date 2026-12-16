@@ -59,21 +59,29 @@ Matching requires all of:
   IDs; no global scan of unlisted identities occurs;
 - `new_ticks`: non-empty, strictly increasing, unique list of positive integers,
   all strictly greater than the target identity's last observed tick;
-- `bridge_artifact_ids`: exactly one accepted R0 Artifact per bridge, forming one
-  ordered contiguous chain `last_observed → new_ticks[0] → … → new_ticks[-1]`.
+- `bridges`: an object mapping every considered identity ID to its own ordered,
+  contiguous chain of accepted R0 Artifacts running from that identity's last
+  observed tick through every entry of `new_ticks`.
 
-An empty option set, a missing option, an unknown identity, or a bridge chain
-that is not contiguous rejects before any Artifact is produced.
+An empty option set, a missing option, an unknown identity, an unlisted bridge
+key, a listed identity without a chain, or a chain that is not contiguous
+rejects before any Artifact is produced.
 
 ## Candidate states
 
 Each considered identity receives exactly one state:
 
-- `SUPPORTED_REBIND` — every bridge in the chain is a `SUPPORTED` R0 candidate
-  and its endpoint observations are exactly the ticks being connected, and no
-  other considered identity is supported.
-- `AMBIGUOUS` — two or more considered identities satisfy the same conditions.
-- `UNSUPPORTED` — the identity fails at least one bridge condition.
+- `SUPPORTED_REBIND` — every bridge in that identity's own chain is a
+  `SUPPORTED` R0 candidate whose endpoint observations are exactly the ticks
+  being connected, and no other considered identity's chain targets the same
+  observation at a shared new tick.
+- `AMBIGUOUS` — the identity's own chain is fully supported, but at least one
+  other considered identity's supported chain targets the same observation at a
+  shared new tick. Two objects may legitimately reappear at once; ambiguity is
+  one reappearing observation claimed twice, not two identities supported
+  independently.
+- `UNSUPPORTED` — the identity fails at least one bridge condition in its own
+  chain.
 
 When every considered identity is `UNSUPPORTED`, the Artifact MAY additionally
 record the advisory label `NOT_CONTINUOUS`. That label states only "no listed
@@ -92,7 +100,7 @@ Rebinding requires one accepted matching Artifact and one explicitly selected
 The recorded Change SHALL, in one atomic Transaction:
 
 - verify the selected identity equals its captured baseline;
-- verify the supplied R0 chain still reproduces exactly;
+- verify the selected identity's supplied R0 chain still reproduces exactly;
 - verify every new binding tick is absent from the identity and greater than its
   previous last observed tick (forward-only);
 - verify each new `(tick, observation_id)` pair is exactly the bridge's target
@@ -144,8 +152,10 @@ This spec does not change:
 
 The following are normative and each SHALL map to at least one executable
 assertion. Proposed fixture: an identity observed at ticks `0` and `24`, then
-absent at `36` and `48`, then observed again at `60` and `84`; bridges are R0
-Artifacts for `(24, 60)` and `(60, 84)`.
+absent at `36` and `48`, then observed again at `60` and `84`; that identity's
+bridge chain is the R0 Artifacts for `(24, 60)` and `(60, 84)`. The ambiguity
+fixture adds a second identity whose chain targets the same tick-`60`
+observation.
 
 1. Matching emits exactly one DERIVED Artifact whose media type is the matching
    media type; candidate IDs are unique; two independent runs produce the same
@@ -154,16 +164,18 @@ Artifacts for `(24, 60)` and `(60, 84)`.
    other Document section is unchanged, including `temporal_identities` and
    `animation.content`.
 3. A continuous reappearance produces `SUPPORTED_REBIND` for the single
-   considered identity, with `new_ticks` equal to the bridge targets `[60, 84]`.
-4. Two considered identities that both satisfy the bridges produce `AMBIGUOUS`;
-   explicit rebinding of an `AMBIGUOUS` candidate rejects and leaves the head,
-   Revision count, and identity set unchanged.
+   considered identity, with `new_ticks` equal to `[60, 84]`.
+4. Two considered identities whose supported chains target the same reappearance
+   observation produce `AMBIGUOUS` for both; explicit rebinding of either
+   candidate rejects and leaves the head, Revision count, and identity set
+   unchanged. Two identities whose chains target distinct reappearance
+   observations are both `SUPPORTED_REBIND` and rebind independently.
 5. A permanently unsupported bridge produces `UNSUPPORTED` for every considered
    identity and an advisory `NOT_CONTINUOUS` label; no identity may be extended.
 6. Explicit rebinding of the `SUPPORTED_REBIND` candidate extends the identity to
    `[0, 24, 60, 84]` in one Revision, leaves `stable_identity_id` unchanged, and
    keeps ticks `36` and `48` absent from every binding.
-7. A bridge chain with a missing internal link (e.g. only `(24, 60)` supplied for
+7. A per-identity bridge chain with a missing internal link (e.g. only `(24, 60)` supplied for
    `new_ticks = [60, 84]`) rejects before any Artifact or Revision is produced.
 8. A `new_ticks` entry not strictly greater than the identity's last observed
    tick rejects; backward or prepend rebinding is not expressible.
