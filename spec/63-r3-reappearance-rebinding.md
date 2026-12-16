@@ -50,6 +50,7 @@ The evidence Artifact records:
 `candidate_id` is the canonical hash of the candidate content: identity ID,
 identity's last observed tick, the new tick set, the bridge Artifact IDs, and the
 exact `(source_observation_id, target_observation_id)` pairs the bridge proves.
+State is deliberately excluded from this hash input; see INV-R3-002.
 
 ## Inputs and closed world
 
@@ -109,8 +110,22 @@ The recorded Change SHALL, in one atomic Transaction:
 - leave `stable_identity_id` unchanged.
 
 Rebinding SHALL NOT rewrite, reorder, or reassign any existing binding. Earlier
-observations never lose their identity, and observation IDs never migrate
-between identities.
+observations never lose their identity, and observation IDs SHALL remain unique
+occurrence identifiers in three places:
+
+- every `(tick, observation_id)` tuple in the full set of `temporal_identities[*].bindings`;
+- every `(source_observation_id, target_observation_id)` pair recorded in a
+  reappearance bridge chain;
+- the candidate content `(source_observation_id, target_observation_id)` pairs
+  inside the matching evidence Artifact.
+
+An observation ID SHALL NOT appear bound at two different ticks across any
+identity, SHALL NOT appear in both a bridge source and a bridge target at
+different ticks in the same evidence Artifact, and SHALL NOT be reassigned to a
+different identity by any rebinding Change. This triple-site uniqueness follows
+directly from the occurrence identity contract in `spec/53` (the observation ID
+embeds tick + shape_id + policy, so two different ticks already produce
+different IDs); R3 re-enforces the contract in every section it records.
 
 ## Invariants and red lines
 
@@ -120,6 +135,34 @@ between identities.
   Proposal on one base Revision; rebinding re-verifies identity baseline and base
   staleness inside the Transaction.
 - **INV-TXN-001** — matching is one Change; rebinding is one atomic Transaction.
+
+### New acceptance invariants
+
+**INV-R3-001 — Acceptance verifies lineage.** Matching evidence acceptance SHALL
+recompute every candidate from the accepted R0 bridge Artifacts and the current
+Document's temporal identities exactly as the evidence Artifact records. Any
+candidate content, R0 chain, endpoint observation pair, or source Revision that
+does not reproduce atomically rejects; no partial append to `references` or any
+other Document section remains. This re-verification SHALL be performed by the
+registered matching Change; a generic append (or any unspecified "copy to
+references" operation) is insufficient and MUST fail closed even on otherwise
+valid media.
+
+**INV-R3-002 — Candidate state is derived, never authoritative.** `candidate_id`
+is the canonical hash of candidate content only (identity ID, last observed
+tick, `new_ticks`, bridge Artifact IDs, and `(source_observation_id,
+target_observation_id)` pairs). State is NOT part of the input to `candidate_id`.
+State (`SUPPORTED_REBIND` / `AMBIGUOUS` / `UNSUPPORTED`) is derived solely from
+that content at compute time and at every subsequent verification:
+
+- At evidence acceptance, state is recomputed from all considered identities'
+  bridge chains and the current Document bindings, including cross-identity
+  target-observation collisions (the AMBIGUOUS condition).
+- At rebinding time, state is recomputed identically from the still-current
+  R0 Artifacts and temporal identities. The recorded state in the evidence
+  Artifact is a cache only — a mismatch between recomputed and recorded state
+  MUST reject atomically. No state field may be copied verbatim from the
+  evidence Artifact into the rebinding decision path.
 
 Red lines:
 
@@ -146,7 +189,19 @@ This spec does not change:
 - keyframe candidate inference and promotion (`spec/62`);
 - MotionEvaluator sampling, interpolation, and Track/Keyframe schema;
 - Camera consensus and Camera Track authoring;
-- ArtifactStore, content addressing, and Revision semantics.
+- ArtifactStore, content addressing, and Revision semantics;
+- the occurrence identity contract of `spec/53` (observation ID embeds tick +
+  shape_id + policy identity; R3 only re-enforces it in additional record sites).
+
+This spec **does** introduce two registered Changes — matching acceptance with
+full lineage recomputation and rebinding with state recomputation — both
+explicitly authorized under `svm-reappearance-rebinding-authoring@0.1`. The new
+INV-R3-001/002 invariants and criterion 16/17/18 verifications are enforcement
+on those Changes, not an expansion of R3's authority. No registered Change
+already frozen before this spec is modified or overridden.
+
+Any change to the frozen items above requires its own versioned slice and
+specification.
 
 ## Executable acceptance criteria
 
@@ -160,9 +215,14 @@ observation.
 1. Matching emits exactly one DERIVED Artifact whose media type is the matching
    media type; candidate IDs are unique; two independent runs produce the same
    Artifact ID.
-2. Accepting matching evidence appends only that Artifact to `references`; every
-   other Document section is unchanged, including `temporal_identities` and
-   `animation.content`.
+2. Accepting matching evidence SHALL first recompute every candidate from the
+   accepted R0 bridge Artifacts and the current Document's temporal identities,
+   comparing the recomputed candidate content (identity ID, last observed tick,
+   `new_ticks`, bridge Artifact IDs, and `(source_observation_id,
+   target_observation_id)` pairs) against the recorded Artifact. Any mismatch
+   rejects atomically with no partial `references` write (INV-R3-001). On success,
+   acceptance appends only the Artifact to `references`; every other Document
+   section is unchanged, including `temporal_identities` and `animation.content`.
 3. A continuous reappearance produces `SUPPORTED_REBIND` for the single
    considered identity, with `new_ticks` equal to `[60, 84]`.
 4. Two considered identities whose supported chains target the same reappearance
@@ -170,6 +230,15 @@ observation.
    candidate rejects and leaves the head, Revision count, and identity set
    unchanged. Two identities whose chains target distinct reappearance
    observations are both `SUPPORTED_REBIND` and rebind independently.
+
+   Note on **globally-unique observation IDs**: an implementation may additionally
+   enforce that every observation ID appears at most once across the whole
+   Document. That check is encouraged as a defensive line (see criterion 16),
+   but it does **NOT substitute** for the AMBIGUOUS rule above. Two identities
+   whose supported chains target the same reappearance observation remain
+   `AMBIGUOUS` regardless of whether cross-tick observation-ID reuse is also
+   blocked. AMBIGUOUS answers "one reappearance, which identity continues?";
+   global uniqueness answers "one occurrence, which tick?" — distinct questions.
 5. A permanently unsupported bridge produces `UNSUPPORTED` for every considered
    identity and an advisory `NOT_CONTINUOUS` label; no identity may be extended.
 6. Explicit rebinding of the `SUPPORTED_REBIND` candidate extends the identity to
@@ -195,6 +264,31 @@ observation.
 15. The S10D suite (`spec/55`), R2 suite (`spec/61`), and keyframe candidate
     suite (`spec/62`) pass unchanged; the R3 reader rejects the R2 policy media
     and the R2 reader rejects the R3 matching media.
+16. Observation ID uniqueness is enforced in three sites:
+    (a) no `(tick, observation_id)` pair appears more than once across all
+        `temporal_identities[*].bindings`;
+    (b) no bridge chain in any evidence Artifact pairs the same `target_observation_id`
+        with two different tick positions, and no source observation ID appears
+        as a target observation ID at a different tick within the same chain;
+    (c) every candidate content pair in the evidence Artifact is drawn from the
+        bridge chain exactly, with no recycled IDs inserted. Any cross-identity
+        migration or cross-tick reuse of an observation ID rejects at inference,
+        acceptance, and apply time.
+17. Matching evidence acceptance (INV-R3-001) recomputes every candidate from the
+    accepted R0 Artifacts and current Document temporal identities. Evidence
+    whose candidate content, R0 chain, endpoint observation pair, or source
+    Revision does not reproduce exactly rejects atomically with no partial
+    state written; a generic `references.append()` path that skips this
+    verification MUST fail closed even on otherwise valid media.
+18. State recomputation at acceptance and rebinding (INV-R3-002).
+    (a) `candidate_id` input excludes state; a forged candidate_id constructed
+        from (content + state) does not match the canonical hash and rejects.
+    (b) State is recomputed at evidence acceptance from all considered
+        identities' bridge chains and current Document bindings, including
+        cross-identity target-observation collisions.
+    (c) State is recomputed identically at rebinding time from the still-current
+        R0 Artifacts and temporal identities. A mismatch between recomputed
+        and recorded state rejects atomically with no identity extension.
 
 ## Explicitly unsupported in v0.1
 
