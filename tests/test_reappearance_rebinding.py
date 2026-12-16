@@ -48,8 +48,6 @@ from dataclasses import dataclass, replace
 from pathlib import Path
 from typing import Any
 
-from svm.adapters.reappearance_rebinding import read_reappearance_rebinding
-
 from svm import (
     AdapterRequest,
     AppendReferencesChange,
@@ -77,6 +75,7 @@ from svm.adapters.multi_gap_observation import (
     MultiGapObservationError,
     read_multi_gap_policy,
 )
+from svm.adapters.reappearance_rebinding import read_reappearance_rebinding
 from svm.adapters.temporal_correspondence import OBSERVATION_MEDIA_TYPE
 from svm.evaluator import DocumentError, canonical_bytes
 
