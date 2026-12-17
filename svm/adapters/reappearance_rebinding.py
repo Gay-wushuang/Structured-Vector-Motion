@@ -816,12 +816,22 @@ def _read_pairs(pairs: list[Any], last_tick: int, new_ticks: list[int]) -> None:
             )
 
 
-def _require_unique_occurrences(identities: list[dict[str, Any]]) -> None:
-    """Reject one observation ID bound at more than one tick anywhere in the Document."""
+def _require_unique_occurrences(
+    identities: list[dict[str, Any]], candidates: list[dict[str, Any]]
+) -> None:
+    """Reject one observation ID recorded at more than one tick anywhere."""
     ticks_by_observation: dict[str, set[int]] = {}
     for identity in identities:
         for binding in identity["bindings"]:
             ticks_by_observation.setdefault(binding["observation_id"], set()).add(binding["tick"])
+    for candidate in candidates:
+        for pair in candidate.get("pairs", []):
+            ticks_by_observation.setdefault(pair["source_observation_id"], set()).add(
+                pair["source_tick"]
+            )
+            ticks_by_observation.setdefault(pair["target_observation_id"], set()).add(
+                pair["target_tick"]
+            )
     recycled = sorted(
         observation_id for observation_id, ticks in ticks_by_observation.items() if len(ticks) > 1
     )
@@ -849,7 +859,7 @@ def verify_attach_reappearance_evidence_change(
     if bridge_ids != tuple(payload["bridge_artifact_ids"]):
         raise ValueError("Reappearance matching bridge lineage does not match its Change")
     identities = [copy.deepcopy(item) for item in change.temporal_identities]
-    _require_unique_occurrences(identities)
+    _require_unique_occurrences(identities, payload["candidates"])
     chains = {
         item["temporal_identity_id"]: list(item["bridge_artifact_ids"])
         for item in payload["candidates"]
@@ -894,7 +904,7 @@ def verify_rebind_temporal_identity_change(
     if bridge_ids != tuple(payload["bridge_artifact_ids"]):
         raise ValueError("Reappearance Change bridge lineage does not match its evidence")
     identities = [copy.deepcopy(item) for item in change.temporal_identities]
-    _require_unique_occurrences(identities)
+    _require_unique_occurrences(identities, payload["candidates"])
     chains = {
         item["temporal_identity_id"]: list(item["bridge_artifact_ids"])
         for item in payload["candidates"]

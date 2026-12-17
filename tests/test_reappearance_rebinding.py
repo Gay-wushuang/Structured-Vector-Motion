@@ -78,6 +78,7 @@ from svm.adapters.multi_gap_observation import (
     read_multi_gap_policy,
 )
 from svm.adapters.reappearance_rebinding import (
+    evidence_provenance,
     read_reappearance_rebinding,
     verify_attach_reappearance_evidence_change,
 )
@@ -1269,6 +1270,54 @@ class ReappearanceRebindingTest(unittest.TestCase):
             verify_attach_reappearance_evidence_change(
                 replace(change, temporal_identities=tuple(forged_identities)), resolved
             )
+
+    def test_unlisted_identity_pair_reuse_rejects_through_acceptor(self) -> None:
+        fixture = build_fixture()
+        proposal, artifact_id, payload = self.propose_matching(
+            fixture,
+            self.matching_request(
+                fixture,
+                identity_ids=[fixture.identity_a],
+                bridges={fixture.identity_a: fixture.bridges_a},
+            ),
+        )
+        document = copy.deepcopy(fixture.store.get_document(fixture.store.head))
+        for identity in document["temporal_identities"]:
+            if identity["id"] == fixture.identity_b:
+                identity["bindings"].append(
+                    {"tick": NEW_TICKS[0], "observation_id": "observation:a-084"}
+                )
+        store = RevisionStore.create(document)
+        forged_payload = copy.deepcopy(payload)
+        forged_payload["source_revision_id"] = store.head
+        original = fixture.artifacts.get(artifact_id)
+        forged = fixture.artifacts.import_bytes(
+            canonical_bytes(forged_payload),
+            media_type=original.media_type,
+            kind=original.kind,
+            provenance=evidence_provenance(forged_payload),
+        )
+        change = proposal.transaction.changes[0]
+        forged_change = replace(
+            change,
+            evidence_reference=forged.document_reference(),
+            source_revision_id=store.head,
+            temporal_identities=tuple(
+                copy.deepcopy(item) for item in document["temporal_identities"]
+            ),
+        )
+        bridge_ids = tuple(reference["id"] for reference in change.bridge_references)
+        forged_proposal = replace(
+            proposal,
+            base_revision_id=store.head,
+            transaction=replace(proposal.transaction, changes=(forged_change,)),
+            required_artifact_ids=(forged.artifact_id, *bridge_ids),
+            preview_artifacts=(),
+        )
+        before = self.state(store)
+        with self.assertRaises(ProposalArtifactError):
+            ProposalAcceptor().accept(store, forged_proposal, fixture.artifacts)
+        self.assert_unchanged(store, before)
 
 
 if __name__ == "__main__":
