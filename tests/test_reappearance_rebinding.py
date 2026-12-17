@@ -81,6 +81,7 @@ from svm.adapters.reappearance_rebinding import (
     evidence_provenance,
     read_reappearance_rebinding,
     verify_attach_reappearance_evidence_change,
+    verify_rebind_temporal_identity_change,
 )
 from svm.adapters.temporal_correspondence import OBSERVATION_MEDIA_TYPE
 from svm.evaluator import DocumentError, canonical_bytes
@@ -1318,6 +1319,86 @@ class ReappearanceRebindingTest(unittest.TestCase):
         with self.assertRaises(ProposalArtifactError):
             ProposalAcceptor().accept(store, forged_proposal, fixture.artifacts)
         self.assert_unchanged(store, before)
+
+    def test_media_guard_covers_every_reference_carrying_change(self) -> None:
+        from svm.change_authority import change_authority
+        from svm.revisions import (
+            ImportLayeredSceneChange,
+            ImportPrimitiveSequenceChange,
+            ImportRasterLayerEvidenceChange,
+            ReplaceSceneFragmentChange,
+        )
+
+        fixture = build_fixture()
+        _, artifact_id, _ = self.propose_matching(
+            fixture,
+            self.matching_request(
+                fixture,
+                identity_ids=[fixture.identity_a],
+                bridges={fixture.identity_a: fixture.bridges_a},
+            ),
+        )
+        reference = fixture.artifacts.get(artifact_id).document_reference()
+        resolved = {artifact_id: fixture.artifacts.get(artifact_id)}
+        fragment = AppendSceneFragmentChange((), (), (), (), (), (reference,))
+        cases = {
+            "replace_scene": ReplaceSceneFragmentChange((), (), (), (), (), (), (), (reference,)),
+            "layered": ImportLayeredSceneChange(fragment, "guard"),
+            "primitive": ImportPrimitiveSequenceChange(fragment, "guard"),
+            "raster": ImportRasterLayerEvidenceChange((), (reference,), "guard"),
+        }
+        for name, change in cases.items():
+            with self.subTest(change=name):
+                authority = change_authority(change)
+                self.assertIsNotNone(authority)
+                verifier = authority.artifact_verifier
+                self.assertIsNotNone(verifier)
+                with self.assertRaises(ValueError):
+                    verifier(change, resolved)
+
+    def test_rebind_verifier_rejects_cross_tick_reuse(self) -> None:
+        fixture = build_fixture()
+        artifact_id, _, proposal = self.accepted_rebinding(fixture)
+        change = proposal.transaction.changes[0]
+        forged_identities = list(change.temporal_identities)
+        for identity in forged_identities:
+            if identity["id"] == fixture.identity_b:
+                identity["bindings"].append(
+                    {"tick": NEW_TICKS[0], "observation_id": "observation:b-024"}
+                )
+        resolved = {artifact_id: fixture.artifacts.get(artifact_id)}
+        for reference in change.bridge_references:
+            resolved[reference["id"]] = fixture.artifacts.get(reference["id"])
+        with self.assertRaises(ValueError):
+            verify_rebind_temporal_identity_change(
+                replace(change, temporal_identities=tuple(forged_identities)), resolved
+            )
+
+    def test_source_side_cross_tick_reuse_rejects_on_acceptance(self) -> None:
+        fixture = build_fixture()
+        proposal, artifact_id, _ = self.propose_matching(
+            fixture,
+            self.matching_request(
+                fixture,
+                identity_ids=[fixture.identity_a],
+                bridges={fixture.identity_a: fixture.bridges_a},
+            ),
+        )
+        change = proposal.transaction.changes[0]
+        forged_identities = list(change.temporal_identities)
+        for identity in forged_identities:
+            if identity["id"] == fixture.identity_b:
+                # A bridge source observation recycled at another tick must also reject.
+                identity["bindings"].append(
+                    {"tick": NEW_TICKS[0], "observation_id": "observation:a-024"}
+                )
+        resolved = {artifact_id: fixture.artifacts.get(artifact_id)}
+        for reference in change.bridge_references:
+            resolved[reference["id"]] = fixture.artifacts.get(reference["id"])
+        with self.assertRaises(ValueError):
+            verify_attach_reappearance_evidence_change(
+                replace(change, temporal_identities=tuple(forged_identities)), resolved
+            )
 
 
 if __name__ == "__main__":
