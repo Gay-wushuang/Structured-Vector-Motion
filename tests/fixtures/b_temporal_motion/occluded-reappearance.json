@@ -1,0 +1,65 @@
+{
+  "scenario": "occluded-reappearance",
+  "observation_schema": "svm-primitive-observations-0.1",
+  "canvas": [256, 256],
+  "schedule": [0, 12, 24, 36, 48],
+  "frames": [
+    {
+      "tick": 0,
+      "primitives": [
+        {
+          "observation_id": "observation:subject-0000",
+          "primitive_type": "ellipse",
+          "bounds": [10, 10, 30, 30],
+          "fill": "#FF0000"
+        }
+      ]
+    },
+    {
+      "tick": 24,
+      "primitives": [
+        {
+          "observation_id": "observation:subject-0024",
+          "primitive_type": "ellipse",
+          "bounds": [34, 10, 54, 30],
+          "fill": "#FF0000"
+        }
+      ]
+    },
+    {
+      "tick": 48,
+      "primitives": [
+        {
+          "observation_id": "observation:subject-0048",
+          "primitive_type": "ellipse",
+          "bounds": [58, 10, 78, 30],
+          "fill": "#FF0000"
+        }
+      ]
+    }
+  ],
+  "visibility": [
+    {
+      "tick": 12,
+      "status": "OCCLUDED",
+      "reason": "occluder-visible",
+      "occluder_reference": "observation:occluder-0012"
+    },
+    {
+      "tick": 36,
+      "status": "OCCLUDED",
+      "reason": "occluder-visible",
+      "occluder_reference": "observation:occluder-0036"
+    }
+  ],
+  "truth": {
+    "object_center_by_tick": {"0": [20, 20], "24": [44, 20], "48": [68, 20]},
+    "visible_ticks": [0, 24, 48],
+    "occluded_ticks": [12, 36],
+    "unknown_ticks": [],
+    "identity_binding_ticks": [0, 24, 48],
+    "failure_intervals": [[12, 12], [36, 36]],
+    "occlusion_intervals": [[12, 12], [36, 36]],
+    "displacement_per_pair": {"0->24": [24, 0], "24->48": [24, 0]}
+  }
+}

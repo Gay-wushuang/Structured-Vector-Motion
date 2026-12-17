@@ -1,0 +1,92 @@
+{
+  "schema": "svm-a010-manual-annotations-0.1",
+  "image": {
+    "width": 480,
+    "height": 360,
+    "source_kind": "naturalistic-synthetic",
+    "source_note": "Offline stand-in for a real photograph. The harness accepts a real photo plus the same annotation schema; see data/a010/README.md."
+  },
+  "objects": [
+    {
+      "id": "leaf-alone",
+      "layer": 3,
+      "visibility": "full",
+      "polygon": [[36, 276], [58, 262], [92, 268], [110, 292], [104, 326], [78, 342], [48, 334], [30, 308]],
+      "holes": [],
+      "draw_offset": [1, 1],
+      "base_gray": 72,
+      "note": "Isolated fully visible leaf; draw offset simulates manual annotation drift."
+    },
+    {
+      "id": "leaf-left",
+      "layer": 3,
+      "visibility": "occluded",
+      "polygon": [[64, 84], [104, 62], [156, 72], [194, 104], [204, 150], [186, 198], [150, 228], [96, 222], [58, 190], [44, 142]],
+      "holes": [
+        [[82, 108], [112, 98], [134, 112], [128, 138], [102, 150], [80, 136]],
+        [[140, 154], [168, 148], [180, 170], [170, 194], [144, 198], [132, 176]]
+      ],
+      "draw_offset": [0, 0],
+      "base_gray": 66,
+      "note": "Two visible holes; the second contains island-a."
+    },
+    {
+      "id": "leaf-right",
+      "layer": 3,
+      "visibility": "full",
+      "polygon": [[196, 108], [232, 96], [268, 108], [298, 140], [302, 184], [278, 222], [234, 238], [200, 222], [186, 190], [184, 148]],
+      "holes": [],
+      "draw_offset": [1, 0],
+      "base_gray": 88,
+      "note": "Overlaps leaf-left; the visible mask is one connected component."
+    },
+    {
+      "id": "leaf-top",
+      "layer": 2,
+      "visibility": "occluded",
+      "polygon": [[116, 28], [168, 18], [220, 32], [242, 64], [230, 96], [196, 112], [154, 108], [124, 88], [108, 56]],
+      "holes": [],
+      "draw_offset": [0, 0],
+      "base_gray": 92,
+      "note": "Behind leaf-left and leaf-right; visible fraction is below one."
+    },
+    {
+      "id": "leaf-cropped",
+      "layer": 2,
+      "visibility": "cropped",
+      "polygon": [[420, 196], [470, 182], [520, 196], [540, 240], [520, 286], [470, 300], [430, 278], [410, 238]],
+      "holes": [],
+      "draw_offset": [0, 0],
+      "base_gray": 78,
+      "note": "Complete contour extends beyond the right image edge; visible part is border-touching."
+    },
+    {
+      "id": "island-a",
+      "layer": 4,
+      "visibility": "full",
+      "nested": true,
+      "polygon": [[146, 162], [160, 158], [168, 168], [164, 180], [150, 184], [142, 174]],
+      "holes": [],
+      "draw_offset": [0, 0],
+      "base_gray": 58,
+      "note": "Nested inside the second hole of leaf-left; separate connected component."
+    }
+  ],
+  "adhesion_groups": [
+    ["leaf-left", "leaf-right"],
+    ["leaf-left", "leaf-top"]
+  ],
+  "crop_windows": [
+    {"id": "full", "box": [0, 0, 480, 360], "note": "Full frame."},
+    {"id": "right-cut", "box": [0, 0, 450, 360], "note": "Cuts leaf-cropped at x=450."},
+    {"id": "bottom-cut", "box": [0, 0, 480, 300], "note": "Cuts leaf-alone at y=300."},
+    {"id": "top-cut", "box": [0, 0, 480, 100], "note": "Cuts leaf-top, leaf-left and leaf-right near their tops."},
+    {"id": "left-cut", "box": [200, 0, 480, 360], "note": "Removes leaf-alone and cuts leaf-left/leaf-right/leaf-top at x=200."}
+  ],
+  "frame_occurrences": [
+    {"occurrence_id": "a010:occ:0", "tick": 0, "frame_index": 0},
+    {"occurrence_id": "a010:occ:2", "tick": 2, "frame_index": 1},
+    {"occurrence_id": "a010:occ:4", "tick": 4, "frame_index": 2},
+    {"occurrence_id": "a010:occ:6", "tick": 6, "frame_index": 3}
+  ]
+}

@@ -1,0 +1,11 @@
+profile=svm-c7-video-restoration@0.1
+run_id=run:ba61b12d5ceaa15992f1dff6e7b8c9671ef00a4ef10224090c5d8de11989d0cc
+repair_status=COMPLETE
+hint_status=USABLE
+requested_pixels=1328
+resolved_pixels=1328
+unresolved_pixels=0
+changed_pixels=13424
+outside_authorized_changed_pixels=0
+media_status=VERIFIED
+source_unchanged=True

@@ -231,6 +231,55 @@ class SVGImportAdapterTest(unittest.TestCase):
         with self.assertRaisesRegex(SVGImportError, "DTD"):
             SVGImportAdapter().propose(request, self.artifact_store)
 
+    def test_dtd_and_entity_declarations_are_rejected_anywhere_in_the_document(self) -> None:
+        padding = b"<!--" + b"x" * 2048 + b"-->"
+        declarations = {
+            "padded_doctype": (
+                b'<?xml version="1.0"?>'
+                + padding
+                + b'<!DOCTYPE svg><svg xmlns="http://www.w3.org/2000/svg">'
+                b'<rect width="1" height="1"/></svg>'
+            ),
+            "padded_entity": (
+                b'<?xml version="1.0"?>'
+                + padding
+                + b'<!DOCTYPE svg [<!ENTITY x "y">]><svg xmlns="http://www.w3.org/2000/svg">'
+                b'<rect width="1" height="1"/></svg>'
+            ),
+            "utf16_doctype": (
+                '<?xml version="1.0" encoding="UTF-16"?>'
+                '<!DOCTYPE svg><svg xmlns="http://www.w3.org/2000/svg">'
+                '<rect width="1" height="1"/></svg>'
+            ).encode("utf-16"),
+        }
+        for name, content in declarations.items():
+            with self.subTest(name=name):
+                artifact = self.artifact_store.import_bytes(content, media_type="image/svg+xml")
+                request = AdapterRequest.from_store(
+                    self.store,
+                    self.store.head,
+                    ("document",),
+                    artifact_ids=(artifact.artifact_id,),
+                )
+                with self.assertRaisesRegex(SVGImportError, "DTD"):
+                    SVGImportAdapter().propose(request, self.artifact_store)
+
+    def test_dtd_text_inside_a_comment_is_not_a_declaration(self) -> None:
+        artifact = self.artifact_store.import_bytes(
+            b'<svg xmlns="http://www.w3.org/2000/svg">'
+            b"<!-- example markup: <!DOCTYPE svg> -->"
+            b'<rect width="1" height="1"/></svg>',
+            media_type="image/svg+xml",
+        )
+        request = AdapterRequest.from_store(
+            self.store,
+            self.store.head,
+            ("document",),
+            artifact_ids=(artifact.artifact_id,),
+        )
+        proposal = SVGImportAdapter().propose(request, self.artifact_store)
+        self.assertEqual(proposal.report.metrics["imported_shapes"], 1.0)
+
     def test_unsupported_attributes_and_group_opacity_are_rejected(self) -> None:
         cases = (
             (
