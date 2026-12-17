@@ -52,6 +52,7 @@ from typing import Any
 from svm import (
     AdapterRequest,
     AppendReferencesChange,
+    AppendSceneFragmentChange,
     ArtifactKind,
     ArtifactStore,
     Proposal,
@@ -1165,6 +1166,79 @@ class ReappearanceRebindingTest(unittest.TestCase):
                 [item["tick"] for item in self.bindings(fixture.store, identity_id)],
                 [0, LAST_OBSERVED_TICK],
             )
+
+    # -- 16 (acceptance breadth) ------------------------------------------
+
+    def test_scene_fragment_changes_cannot_carry_matching_evidence(self) -> None:
+        fixture = build_fixture()
+        proposal, artifact_id, _ = self.propose_matching(
+            fixture,
+            self.matching_request(
+                fixture,
+                identity_ids=[fixture.identity_a],
+                bridges={fixture.identity_a: fixture.bridges_a},
+            ),
+        )
+        reference = fixture.artifacts.get(artifact_id).document_reference()
+        before = self.state(fixture.store)
+        bypass = replace(
+            proposal,
+            transaction=replace(
+                proposal.transaction,
+                changes=(AppendSceneFragmentChange((), (), (), (), (), (reference,)),),
+            ),
+            required_artifact_ids=(artifact_id,),
+        )
+        with self.assertRaises((ProposalArtifactError, DocumentError, ValueError)):
+            ProposalAcceptor().accept(fixture.store, bypass, fixture.artifacts)
+        self.assert_unchanged(fixture.store, before)
+
+    def test_matching_change_must_carry_every_document_identity(self) -> None:
+        fixture = build_fixture()
+        proposal, _, _ = self.propose_matching(
+            fixture,
+            self.matching_request(
+                fixture,
+                identity_ids=[fixture.identity_a],
+                bridges={fixture.identity_a: fixture.bridges_a},
+            ),
+        )
+        change = proposal.transaction.changes[0]
+        self.assertGreaterEqual(len(change.temporal_identities), 2)
+        subset = replace(
+            change,
+            temporal_identities=tuple(
+                item for item in change.temporal_identities if item["id"] != fixture.identity_b
+            ),
+        )
+        before = self.state(fixture.store)
+        with self.assertRaises((ProposalArtifactError, DocumentError, ValueError)):
+            ProposalAcceptor().accept(
+                fixture.store,
+                replace(proposal, transaction=replace(proposal.transaction, changes=(subset,))),
+                fixture.artifacts,
+            )
+        self.assert_unchanged(fixture.store, before)
+
+    def test_bridge_link_discontinuity_rejects(self) -> None:
+        fixture = build_fixture()
+        disconnected = bridge(
+            fixture.store,
+            fixture.artifacts,
+            (NEW_TICKS[0], decoy("observation:disconnected-060")),
+            (NEW_TICKS[1], primitive("observation:a-084")),
+        )
+        before = self.state(fixture.store)
+        with self.assertRaises(ReappearanceRebindingError):
+            ReappearanceRebindingAdapter().propose(
+                self.matching_request(
+                    fixture,
+                    identity_ids=[fixture.identity_a],
+                    bridges={fixture.identity_a: (fixture.bridges_a[0], disconnected)},
+                ),
+                fixture.artifacts,
+            )
+        self.assert_unchanged(fixture.store, before)
 
 
 if __name__ == "__main__":

@@ -309,6 +309,25 @@ def _verify_generic_append(change: Any, resolved: dict[str, ArtifactSnapshot]) -
             )
 
 
+def _verify_layered_with_media_guard(change: Any, resolved: dict[str, ArtifactSnapshot]) -> None:
+    _verify_layered(change, resolved)
+    _verify_generic_append(change, resolved)
+
+
+def _verify_raster_layers_with_media_guard(
+    change: Any, resolved: dict[str, ArtifactSnapshot]
+) -> None:
+    _verify_raster_layers(change, resolved)
+    _verify_generic_append(change, resolved)
+
+
+def _verify_primitive_sequence_with_media_guard(
+    change: Any, resolved: dict[str, ArtifactSnapshot]
+) -> None:
+    _verify_primitive_sequence(change, resolved)
+    _verify_generic_append(change, resolved)
+
+
 def _verify_geometry_translation(change: Any, resolved: dict[str, ArtifactSnapshot]) -> None:
     from .adapters.geometry_translation_tracks import verify_geometry_translation_source
 
@@ -470,7 +489,10 @@ CHANGE_AUTHORITIES = {
         ),
         ChangeAuthority(AddKeyframeChange, frozenset({"add_keyframe"}), _add_keyframe),
         ChangeAuthority(
-            AppendSceneFragmentChange, frozenset({"import_scene"}), _single("import_scene")
+            AppendSceneFragmentChange,
+            frozenset({"import_scene"}),
+            _single("import_scene"),
+            _verify_generic_append,
         ),
         ChangeAuthority(
             AppendReferencesChange,
@@ -660,25 +682,30 @@ CHANGE_AUTHORITIES = {
             _verify_observed_translation_tracks,
             _source_revision,
         ),
-        ChangeAuthority(ReplaceSceneFragmentChange, frozenset({"reconcile_scene"}), _replace_scene),
+        ChangeAuthority(
+            ReplaceSceneFragmentChange,
+            frozenset({"reconcile_scene"}),
+            _replace_scene,
+            _verify_generic_append,
+        ),
         ChangeAuthority(SplitEntityChange, frozenset({"split_entity"}), _split_entity),
         ChangeAuthority(
             ImportLayeredSceneChange,
             frozenset({"import_scene"}),
             _single("import_scene"),
-            _verify_layered,
+            _verify_layered_with_media_guard,
         ),
         ChangeAuthority(
             ImportRasterLayerEvidenceChange,
             frozenset({"import_scene"}),
             _single("import_scene"),
-            _verify_raster_layers,
+            _verify_raster_layers_with_media_guard,
         ),
         ChangeAuthority(
             ImportPrimitiveSequenceChange,
             frozenset({"import_scene"}),
             _single("import_scene"),
-            _verify_primitive_sequence,
+            _verify_primitive_sequence_with_media_guard,
         ),
     )
 }
