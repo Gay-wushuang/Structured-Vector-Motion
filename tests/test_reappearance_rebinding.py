@@ -77,7 +77,10 @@ from svm.adapters.multi_gap_observation import (
     MultiGapObservationError,
     read_multi_gap_policy,
 )
-from svm.adapters.reappearance_rebinding import read_reappearance_rebinding
+from svm.adapters.reappearance_rebinding import (
+    read_reappearance_rebinding,
+    verify_attach_reappearance_evidence_change,
+)
 from svm.adapters.temporal_correspondence import OBSERVATION_MEDIA_TYPE
 from svm.evaluator import DocumentError, canonical_bytes
 
@@ -1239,6 +1242,33 @@ class ReappearanceRebindingTest(unittest.TestCase):
                 fixture.artifacts,
             )
         self.assert_unchanged(fixture.store, before)
+
+    def test_unlisted_identity_cross_tick_reuse_rejects_on_acceptance(self) -> None:
+        fixture = build_fixture()
+        proposal, artifact_id, _ = self.propose_matching(
+            fixture,
+            self.matching_request(
+                fixture,
+                identity_ids=[fixture.identity_a],
+                bridges={fixture.identity_a: fixture.bridges_a},
+            ),
+        )
+        change = proposal.transaction.changes[0]
+        forged_identities = list(change.temporal_identities)
+        for identity in forged_identities:
+            if identity["id"] == fixture.identity_b:
+                # The unlisted identity recycles an observation ID across ticks;
+                # accepted evidence must reject the whole Document state.
+                identity["bindings"].append(
+                    {"tick": NEW_TICKS[0], "observation_id": "observation:b-024"}
+                )
+        resolved = {artifact_id: fixture.artifacts.get(artifact_id)}
+        for reference in change.bridge_references:
+            resolved[reference["id"]] = fixture.artifacts.get(reference["id"])
+        with self.assertRaises(ValueError):
+            verify_attach_reappearance_evidence_change(
+                replace(change, temporal_identities=tuple(forged_identities)), resolved
+            )
 
 
 if __name__ == "__main__":
