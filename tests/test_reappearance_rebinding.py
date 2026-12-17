@@ -42,6 +42,7 @@ from __future__ import annotations
 
 import copy
 import dataclasses
+import hashlib
 import json
 import unittest
 from dataclasses import dataclass, replace
@@ -982,6 +983,188 @@ class ReappearanceRebindingTest(unittest.TestCase):
         )
         with self.assertRaises(MultiGapObservationError):
             read_multi_gap_policy(r3_matching)
+
+    # -- 16 ----------------------------------------------------------------
+
+    def test_observation_id_reuse_across_ticks_is_rejected(self) -> None:
+        fixture = build_fixture()
+        # Inference: the tick-84 reappearance recycles the identity's tick-24
+        # observation ID, so one occurrence would be bound at two ticks.
+        recycled = bridge(
+            fixture.store,
+            fixture.artifacts,
+            (NEW_TICKS[0], primitive("observation:a-060")),
+            (NEW_TICKS[1], primitive("observation:a-024")),
+        )
+        before = self.state(fixture.store)
+        with self.assertRaises(ReappearanceRebindingError):
+            ReappearanceRebindingAdapter().propose(
+                self.matching_request(
+                    fixture,
+                    identity_ids=[fixture.identity_a],
+                    bridges={fixture.identity_a: (fixture.bridges_a[0], recycled)},
+                ),
+                fixture.artifacts,
+            )
+        self.assert_unchanged(fixture.store, before)
+
+        # Apply: a rebinding Change that moves an existing observation ID to a
+        # new tick rejects atomically.
+        _, _, proposal = self.accepted_rebinding(fixture)
+        tampered = tampered_proposal(proposal, strings={"observation:a-060": "observation:a-024"})
+        self.assertNotEqual(tampered.transaction.changes, proposal.transaction.changes)
+        before = self.state(fixture.store)
+        with self.assertRaises((ReappearanceRebindingError, ProposalArtifactError, DocumentError)):
+            ProposalAcceptor().accept(fixture.store, tampered, fixture.artifacts)
+        self.assert_unchanged(fixture.store, before)
+        self.assertEqual(
+            [item["tick"] for item in self.bindings(fixture.store, fixture.identity_a)],
+            [0, LAST_OBSERVED_TICK],
+        )
+
+    # -- 17 ----------------------------------------------------------------
+
+    def test_forged_matching_artifact_is_rejected_on_acceptance(self) -> None:
+        fixture = build_fixture()
+        proposal, artifact_id, payload = self.propose_matching(
+            fixture,
+            self.matching_request(
+                fixture,
+                identity_ids=[fixture.identity_a],
+                bridges={fixture.identity_a: fixture.bridges_a},
+            ),
+        )
+        forged_payload = copy.deepcopy(payload)
+        forged_candidate = forged_payload["candidates"][0]
+        forged_candidate["pairs"][-1]["target_observation_id"] = "observation:forged-084"
+        content = {
+            "temporal_identity_id": forged_candidate["temporal_identity_id"],
+            "last_observed_tick": forged_candidate["last_observed_tick"],
+            "new_ticks": forged_candidate["new_ticks"],
+            "bridge_artifact_ids": forged_candidate["bridge_artifact_ids"],
+            "pairs": forged_candidate["pairs"],
+        }
+        forged_candidate["candidate_id"] = (
+            "candidate:reappearance:" + hashlib.sha256(canonical_bytes(content)).hexdigest()
+        )
+        original = fixture.artifacts.get(artifact_id)
+        forged = fixture.artifacts.import_bytes(
+            canonical_bytes(forged_payload),
+            media_type=original.media_type,
+            kind=original.kind,
+            provenance=original.provenance,
+        )
+        # Media, schema, canonical JSON and candidate hashes are all valid; only
+        # the accepted R0 chain refuses to reproduce the recorded pair.
+        self.assertEqual(read_reappearance_rebinding(forged), forged_payload)
+        tampered = tampered_proposal(
+            proposal,
+            strings={artifact_id: forged.artifact_id},
+            references={artifact_id: forged.document_reference()},
+        )
+        self.assertNotEqual(tampered.transaction.changes, proposal.transaction.changes)
+        before = self.state(fixture.store)
+        with self.assertRaises(ProposalArtifactError):
+            ProposalAcceptor().accept(fixture.store, tampered, fixture.artifacts)
+        self.assert_unchanged(fixture.store, before)
+        after = fixture.store.get_document(fixture.store.head)
+        self.assertEqual(after["references"], before["document"]["references"])
+        self.assertEqual(after["temporal_identities"], before["document"]["temporal_identities"])
+        self.assertEqual(
+            after["animation"]["content"],
+            before["document"]["animation"]["content"],
+        )
+
+    # -- 18 ----------------------------------------------------------------
+
+    def test_tampered_candidate_state_is_rejected_on_promotion(self) -> None:
+        fixture = build_fixture(shared_tick60=True)
+        identity_ids = [fixture.identity_a, fixture.identity_b]
+        bridges = {
+            fixture.identity_a: fixture.bridges_a,
+            fixture.identity_b: fixture.bridges_b,
+        }
+        artifact_id, payload = self.accept_matching(
+            fixture, identity_ids=identity_ids, bridges=bridges
+        )
+        candidate = self.candidate(payload, fixture.identity_a)
+        self.assertEqual(candidate["state"], AMBIGUOUS)
+        forged_payload = copy.deepcopy(payload)
+        # State is not part of the candidate_id hash input (INV-R3-002), so this
+        # forgery stays schema-valid while contradicting the derived state.
+        self.candidate(forged_payload, fixture.identity_a)["state"] = SUPPORTED_REBIND
+        original = fixture.artifacts.get(artifact_id)
+        forged = fixture.artifacts.import_bytes(
+            canonical_bytes(forged_payload),
+            media_type=original.media_type,
+            kind=original.kind,
+            provenance=original.provenance,
+        )
+        self.assertEqual(read_reappearance_rebinding(forged), forged_payload)
+        fixture.store.commit(
+            fixture.store.head,
+            Transaction(
+                "transaction:accept-state-tampered-reappearance-evidence",
+                (AppendReferencesChange((forged.document_reference(),)),),
+            ),
+        )
+        before = self.state(fixture.store)
+        try:
+            proposal = self.promotion(
+                fixture,
+                artifact_id=forged.artifact_id,
+                identity_id=fixture.identity_a,
+                candidate_id=candidate["candidate_id"],
+            )
+        except ReappearanceRebindingError:
+            self.assert_unchanged(fixture.store, before)
+        else:
+            with self.assertRaises(ProposalArtifactError):
+                ProposalAcceptor().accept(fixture.store, proposal, fixture.artifacts)
+            self.assert_unchanged(fixture.store, before)
+        for identity_id in identity_ids:
+            self.assertEqual(
+                [item["tick"] for item in self.bindings(fixture.store, identity_id)],
+                [0, LAST_OBSERVED_TICK],
+            )
+
+    # -- 4 regression ------------------------------------------------------
+
+    def test_same_tick_ambiguity_remains_ambiguous(self) -> None:
+        fixture = build_fixture(shared_tick60=True)
+        identity_ids = [fixture.identity_a, fixture.identity_b]
+        bridges = {
+            fixture.identity_a: fixture.bridges_a,
+            fixture.identity_b: fixture.bridges_b,
+        }
+        artifact_id, payload = self.accept_matching(
+            fixture, identity_ids=identity_ids, bridges=bridges
+        )
+        for identity_id in identity_ids:
+            candidate = self.candidate(payload, identity_id)
+            self.assertEqual(candidate["state"], AMBIGUOUS)
+            self.assertEqual(
+                candidate["pairs"][0]["target_observation_id"],
+                "observation:a-060",
+            )
+        before = self.state(fixture.store)
+        for identity_id in identity_ids:
+            with self.assertRaises((ReappearanceRebindingError, ProposalArtifactError)):
+                ProposalAcceptor().accept(
+                    fixture.store,
+                    self.promotion(
+                        fixture,
+                        artifact_id=artifact_id,
+                        identity_id=identity_id,
+                        candidate_id=self.candidate(payload, identity_id)["candidate_id"],
+                    ),
+                    fixture.artifacts,
+                )
+            self.assert_unchanged(fixture.store, before)
+            self.assertEqual(
+                [item["tick"] for item in self.bindings(fixture.store, identity_id)],
+                [0, LAST_OBSERVED_TICK],
+            )
 
 
 if __name__ == "__main__":

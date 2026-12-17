@@ -16,7 +16,7 @@ from ..proposals import (
     ProposalPreview,
 )
 from ..revisions import (
-    AppendReferencesChange,
+    AttachReappearanceRebindingEvidenceChange,
     RebindTemporalIdentityChange,
     Transaction,
 )
@@ -117,48 +117,25 @@ class ReappearanceRebindingAdapter:
             artifact_id: artifacts.resolve_reference(reference)
             for artifact_id, reference in references.items()
         }
-        identities = {item.get("id"): item for item in document.get("temporal_identities", [])}
-        owners = {
-            (binding["tick"], binding["observation_id"]): item["id"]
-            for item in document.get("temporal_identities", [])
-            for binding in item["bindings"]
-        }
-        claims: list[_Claim] = []
-        for identity_id in identity_ids:
-            identity = identities.get(identity_id)
-            if identity is None:
-                raise ReappearanceRebindingError(
-                    f"Unknown temporal identity {identity_id} in explicit identity list"
-                )
-            claims.append(
-                _claim(identity_id, identity, new_ticks, chains[identity_id], snapshots, owners)
-            )
-        claims_by_target: dict[tuple[int, str], list[str]] = {}
-        for claim in claims:
-            if not claim.supported:
-                continue
-            for target in claim.targets:
-                claims_by_target.setdefault(target, []).append(claim.identity_id)
-        records = []
-        for claim in claims:
-            if not claim.supported:
-                state = UNSUPPORTED
-            elif any(len(claims_by_target[target]) > 1 for target in claim.targets):
-                state = AMBIGUOUS
-            else:
-                state = SUPPORTED_REBIND
-            records.append({**claim.record, "state": state})
+        document_identities = document.get("temporal_identities", [])
+        records, bridge_ids, advisory = _records(
+            identity_ids,
+            document_identities,
+            new_ticks,
+            {identity_id: chains[identity_id] for identity_id in identity_ids},
+            snapshots,
+        )
         payload: dict[str, Any] = {
             "schema_version": SCHEMA,
             "policy_identity": POLICY,
             "source_revision_id": request.base_revision_id,
             "temporal_identity_ids": list(identity_ids),
             "new_ticks": list(new_ticks),
-            "bridge_artifact_ids": list(dict.fromkeys(declared)),
+            "bridge_artifact_ids": bridge_ids,
             "candidates": records,
         }
-        if all(record["state"] == UNSUPPORTED for record in records):
-            payload["advisory"] = NOT_CONTINUOUS
+        if advisory is not None:
+            payload["advisory"] = advisory
         evidence = artifacts.import_bytes(
             canonical_bytes(payload),
             media_type=MEDIA_TYPE,
@@ -181,20 +158,29 @@ class ReappearanceRebindingAdapter:
                 }
             )
         ).hexdigest()[:16]
+        bridge_references = tuple(references[artifact_id] for artifact_id in bridge_ids)
+        change = AttachReappearanceRebindingEvidenceChange(
+            evidence.document_reference(),
+            bridge_references,
+            tuple(copy.deepcopy(item) for item in document_identities),
+            tuple(identity_ids),
+            tuple(new_ticks),
+            request.base_revision_id,
+        )
         return Proposal(
             proposal_id=f"proposal:reappearance-rebinding:{digest}",
             base_revision_id=request.base_revision_id,
             generator=generator,
             transaction=Transaction(
                 transaction_id=f"transaction:reappearance-rebinding:{digest}",
-                changes=(AppendReferencesChange((evidence.document_reference(),)),),
+                changes=(change,),
                 message="Attach reappearance rebinding evidence",
             ),
             preview_artifacts=(
                 PreviewArtifact(evidence.artifact_id, evidence.content_hash, evidence.media_type),
             ),
             preview=ProposalPreview(),
-            required_artifact_ids=(evidence.artifact_id,),
+            required_artifact_ids=tuple(dict.fromkeys((evidence.artifact_id, *bridge_ids))),
             notes=(
                 "Evidence-only reappearance matching; no identity, binding, Track, Keyframe or "
                 "Camera value is created"
@@ -228,7 +214,34 @@ class ReappearanceRebindingPromotionAdapter:
         reference = _accepted_reference(request.document, request.artifact_ids[0])
         snapshot = artifacts.resolve_reference(reference)
         payload = read_reappearance_rebinding(snapshot)
-        matches = [item for item in payload["candidates"] if item["candidate_id"] == candidate_id]
+        identity_ids = list(payload["temporal_identity_ids"])
+        new_ticks = list(payload["new_ticks"])
+        chains = {
+            item["temporal_identity_id"]: list(item["bridge_artifact_ids"])
+            for item in payload["candidates"]
+        }
+        all_identities = [
+            copy.deepcopy(item) for item in request.document.get("temporal_identities", [])
+        ]
+        bridge_references = tuple(
+            _accepted_reference(request.document, artifact_id)
+            for artifact_id in payload["bridge_artifact_ids"]
+        )
+        bridge_snapshots = {
+            bridge_reference["id"]: artifacts.resolve_reference(bridge_reference)
+            for bridge_reference in bridge_references
+        }
+        baseline_identities = _baseline_identities(
+            all_identities, payload["candidates"], new_ticks, bridge_snapshots
+        )
+        records, _, _ = _records(
+            identity_ids, baseline_identities, new_ticks, chains, bridge_snapshots
+        )
+        if records != payload["candidates"]:
+            raise ReappearanceRebindingError(
+                "Reappearance candidate state does not reproduce from accepted evidence"
+            )
+        matches = [item for item in records if item["candidate_id"] == candidate_id]
         if len(matches) != 1:
             raise ReappearanceRebindingError(
                 f"Unknown reappearance candidate {candidate_id} in accepted matching evidence"
@@ -253,10 +266,6 @@ class ReappearanceRebindingPromotionAdapter:
         )
         if identity is None:
             raise ReappearanceRebindingError(f"Unknown temporal identity {identity_id}")
-        bridge_references = tuple(
-            _accepted_reference(request.document, artifact_id)
-            for artifact_id in candidate["bridge_artifact_ids"]
-        )
         new_bindings = tuple(
             {"tick": pair["target_tick"], "observation_id": pair["target_observation_id"]}
             for pair in candidate["pairs"]
@@ -268,6 +277,9 @@ class ReappearanceRebindingPromotionAdapter:
             copy.deepcopy(identity),
             new_bindings,
             request.base_revision_id,
+            tuple(all_identities),
+            tuple(payload["temporal_identity_ids"]),
+            tuple(payload["new_ticks"]),
         )
         generator = GeneratorProvenance(
             self.adapter_id,
@@ -301,7 +313,7 @@ class ReappearanceRebindingPromotionAdapter:
             preview=ProposalPreview(),
             required_artifact_ids=(
                 snapshot.artifact_id,
-                *candidate["bridge_artifact_ids"],
+                *payload["bridge_artifact_ids"],
             ),
             notes=(
                 "Explicit rebinding appends forward bindings only; no earlier binding, identity, "
@@ -362,6 +374,131 @@ def _matching_options(
     return identity_ids, new_ticks, chains
 
 
+def _baseline_identities(
+    identities: list[dict[str, Any]],
+    candidates: list[dict[str, Any]],
+    new_ticks: list[int],
+    snapshots: dict[str, ArtifactSnapshot],
+) -> list[dict[str, Any]]:
+    """Slice each current identity back to the baseline recorded by the evidence."""
+    by_id = {item.get("id"): item for item in identities}
+    baselines: list[dict[str, Any]] = []
+    for candidate in candidates:
+        identity_id = candidate["temporal_identity_id"]
+        identity = by_id.get(identity_id)
+        if identity is None:
+            raise ReappearanceRebindingError(
+                f"Unknown temporal identity {identity_id} in matching evidence"
+            )
+        last_tick = candidate["last_observed_tick"]
+        bindings = [
+            copy.deepcopy(binding)
+            for binding in identity["bindings"]
+            if binding["tick"] <= last_tick
+        ]
+        if not bindings:
+            raise ReappearanceRebindingError(
+                "Reappearance candidate baseline is not present in the current identity"
+            )
+        last_binding = max(bindings, key=lambda item: item["tick"])
+        links = _chain_links(
+            last_tick,
+            new_ticks,
+            candidate["bridge_artifact_ids"],
+            snapshots,
+        )
+        if (
+            last_binding["tick"] != last_tick
+            or last_binding["observation_id"] != links[0]["source_observation_id"]
+        ):
+            raise ReappearanceRebindingError(
+                "STALE_TEMPORAL_IDENTITY: reappearance candidate baseline changed"
+            )
+        baselines.append({"id": identity_id, "bindings": bindings})
+    return baselines
+
+
+def _records(
+    identity_ids: list[str],
+    identities: list[dict[str, Any]],
+    new_ticks: list[int],
+    chains: dict[str, list[str]],
+    snapshots: dict[str, ArtifactSnapshot],
+) -> tuple[list[dict[str, Any]], list[str], str | None]:
+    """Derive every candidate and its state from evidence and current identities."""
+    identities_by_id: dict[str, dict[str, Any]] = {}
+    owners: dict[tuple[int, str], str] = {}
+    observation_ticks: dict[str, set[int]] = {}
+    for identity in identities:
+        identity_id = identity.get("id")
+        if not isinstance(identity_id, str) or identity_id in identities_by_id:
+            raise ReappearanceRebindingError("Reappearance temporal identities are invalid")
+        bindings = identity.get("bindings")
+        if not isinstance(bindings, list):
+            raise ReappearanceRebindingError("Reappearance identity bindings are invalid")
+        identities_by_id[identity_id] = identity
+        for binding in bindings:
+            if (
+                not isinstance(binding, dict)
+                or set(binding) != {"tick", "observation_id"}
+                or type(binding["tick"]) is not int
+                or not isinstance(binding["observation_id"], str)
+            ):
+                raise ReappearanceRebindingError("Reappearance identity bindings are invalid")
+            key = (binding["tick"], binding["observation_id"])
+            if key in owners:
+                raise ReappearanceRebindingError(
+                    "Reappearance bindings repeat an observation occurrence"
+                )
+            owners[key] = identity_id
+            observation_ticks.setdefault(binding["observation_id"], set()).add(binding["tick"])
+    for observation_id, ticks in observation_ticks.items():
+        if len(ticks) > 1:
+            raise ReappearanceRebindingError(
+                f"Observation ID {observation_id} is bound at multiple ticks"
+            )
+    claims: list[_Claim] = []
+    for identity_id in identity_ids:
+        identity = identities_by_id.get(identity_id)
+        if identity is None:
+            raise ReappearanceRebindingError(
+                f"Unknown temporal identity {identity_id} in explicit identity list"
+            )
+        claims.append(
+            _claim(
+                identity_id,
+                identity,
+                new_ticks,
+                chains[identity_id],
+                snapshots,
+                owners,
+                observation_ticks,
+            )
+        )
+    claims_by_target: dict[tuple[int, str], list[str]] = {}
+    for claim in claims:
+        if not claim.supported:
+            continue
+        for target in claim.targets:
+            claims_by_target.setdefault(target, []).append(claim.identity_id)
+    records = []
+    for claim in claims:
+        if not claim.supported:
+            state = UNSUPPORTED
+        elif any(len(claims_by_target[target]) > 1 for target in claim.targets):
+            state = AMBIGUOUS
+        else:
+            state = SUPPORTED_REBIND
+        records.append({**claim.record, "state": state})
+    bridge_ids = list(
+        dict.fromkeys(
+            artifact_id for record in records for artifact_id in record["bridge_artifact_ids"]
+        )
+    )
+    advisory = NOT_CONTINUOUS if all(record["state"] == UNSUPPORTED for record in records) else None
+    return records, bridge_ids, advisory
+
+
 def _claim(
     identity_id: str,
     identity: dict[str, Any],
@@ -369,6 +506,7 @@ def _claim(
     chain: list[str],
     snapshots: dict[str, ArtifactSnapshot],
     owners: dict[tuple[int, str], str],
+    observation_ticks: dict[str, set[int]],
 ) -> _Claim:
     bindings = identity.get("bindings")
     if not isinstance(bindings, list) or not bindings:
@@ -386,16 +524,28 @@ def _claim(
         raise ReappearanceRebindingError(
             "Reappearance bridge chain must start at the identity's last observed observation"
         )
+    previous_target_id: str | None = None
     for link in links:
-        for key in (
+        if previous_target_id is not None and link["source_observation_id"] != previous_target_id:
+            raise ReappearanceRebindingError(
+                "Reappearance bridge chain must connect identical observations"
+            )
+        previous_target_id = link["target_observation_id"]
+        for tick, observation_id in (
             (link["source_tick"], link["source_observation_id"]),
             (link["target_tick"], link["target_observation_id"]),
         ):
-            holder = owners.get(key)
+            holder = owners.get((tick, observation_id))
             if holder is not None and holder != identity_id:
                 raise ReappearanceRebindingError(
                     "Reappearance evidence reaches an observation bound to another "
                     "temporal identity"
+                )
+            ticks = observation_ticks.setdefault(observation_id, set())
+            ticks.add(tick)
+            if len(ticks) > 1:
+                raise ReappearanceRebindingError(
+                    f"Observation ID {observation_id} would be recorded at multiple ticks"
                 )
     supported = all(link["status"] == "SUPPORTED" for link in links)
     pairs = _pairs(links) if supported else []
@@ -666,6 +816,52 @@ def _read_pairs(pairs: list[Any], last_tick: int, new_ticks: list[int]) -> None:
             )
 
 
+def verify_attach_reappearance_evidence_change(
+    change: Any, resolved: dict[str, ArtifactSnapshot]
+) -> None:
+    """Recompute matching evidence lineage before appending its reference."""
+    snapshot = resolved.get(change.evidence_reference.get("id"))
+    if snapshot is None:
+        raise ValueError("Reappearance matching Artifact was not resolved")
+    payload = read_reappearance_rebinding(snapshot)
+    if payload["source_revision_id"] != change.source_revision_id:
+        raise ValueError("Reappearance matching source Revision does not match its Change")
+    if tuple(payload["temporal_identity_ids"]) != tuple(change.temporal_identity_ids):
+        raise ValueError("Reappearance matching identities do not match its Change")
+    if tuple(payload["new_ticks"]) != tuple(change.new_ticks):
+        raise ValueError("Reappearance matching ticks do not match its Change")
+    bridge_ids = tuple(reference.get("id") for reference in change.bridge_references)
+    if bridge_ids != tuple(payload["bridge_artifact_ids"]):
+        raise ValueError("Reappearance matching bridge lineage does not match its Change")
+    identities = [copy.deepcopy(item) for item in change.temporal_identities]
+    chains = {
+        item["temporal_identity_id"]: list(item["bridge_artifact_ids"])
+        for item in payload["candidates"]
+    }
+    snapshots: dict[str, ArtifactSnapshot] = {}
+    for artifact_id in bridge_ids:
+        bridge = resolved.get(artifact_id)
+        if bridge is None:
+            raise ValueError("Reappearance R0 bridge Artifact was not resolved")
+        snapshots[artifact_id] = bridge
+    baseline_identities = _baseline_identities(
+        identities, payload["candidates"], list(change.new_ticks), snapshots
+    )
+    records, declared, advisory = _records(
+        list(change.temporal_identity_ids),
+        baseline_identities,
+        list(change.new_ticks),
+        chains,
+        snapshots,
+    )
+    if records != payload["candidates"]:
+        raise ValueError("Reappearance candidates do not reproduce from accepted R0 evidence")
+    if declared != list(bridge_ids):
+        raise ValueError("Reappearance bridge Artifact list does not reproduce")
+    if payload.get("advisory") != advisory:
+        raise ValueError("Reappearance advisory label does not reproduce")
+
+
 def verify_rebind_temporal_identity_change(
     change: Any, resolved: dict[str, ArtifactSnapshot]
 ) -> None:
@@ -674,37 +870,50 @@ def verify_rebind_temporal_identity_change(
     if snapshot is None:
         raise ValueError("Reappearance matching Artifact was not resolved")
     payload = read_reappearance_rebinding(snapshot)
-    matches = [
-        item for item in payload["candidates"] if item["candidate_id"] == change.candidate_id
-    ]
+    if tuple(payload["temporal_identity_ids"]) != tuple(change.temporal_identity_ids):
+        raise ValueError("Reappearance matching identities do not match its Change")
+    if tuple(payload["new_ticks"]) != tuple(change.new_ticks):
+        raise ValueError("Reappearance matching ticks do not match its Change")
+    bridge_ids = tuple(reference.get("id") for reference in change.bridge_references)
+    if bridge_ids != tuple(payload["bridge_artifact_ids"]):
+        raise ValueError("Reappearance Change bridge lineage does not match its evidence")
+    identities = [copy.deepcopy(item) for item in change.temporal_identities]
+    chains = {
+        item["temporal_identity_id"]: list(item["bridge_artifact_ids"])
+        for item in payload["candidates"]
+    }
+    snapshots: dict[str, ArtifactSnapshot] = {}
+    for artifact_id in bridge_ids:
+        bridge = resolved.get(artifact_id)
+        if bridge is None:
+            raise ValueError("Reappearance R0 bridge Artifact was not resolved")
+        snapshots[artifact_id] = bridge
+    baseline_identities = _baseline_identities(
+        identities, payload["candidates"], list(change.new_ticks), snapshots
+    )
+    records, declared, _ = _records(
+        list(change.temporal_identity_ids),
+        baseline_identities,
+        list(change.new_ticks),
+        chains,
+        snapshots,
+    )
+    if records != payload["candidates"]:
+        raise ValueError("Reappearance candidate state does not reproduce from accepted evidence")
+    if declared != list(bridge_ids):
+        raise ValueError("Reappearance bridge Artifact list does not reproduce")
+    matches = [item for item in records if item["candidate_id"] == change.candidate_id]
     if len(matches) != 1:
         raise ValueError("Reappearance candidate is absent from accepted matching evidence")
     candidate = matches[0]
     if candidate["state"] != SUPPORTED_REBIND:
         raise ValueError("Only a SUPPORTED_REBIND candidate may be explicitly rebound")
-    if tuple(reference.get("id") for reference in change.bridge_references) != tuple(
-        candidate["bridge_artifact_ids"]
-    ):
-        raise ValueError("Reappearance Change bridge lineage does not match its candidate")
-    snapshots: dict[str, ArtifactSnapshot] = {}
-    for artifact_id in candidate["bridge_artifact_ids"]:
-        bridge = resolved.get(artifact_id)
-        if bridge is None:
-            raise ValueError("Reappearance R0 bridge Artifact was not resolved")
-        snapshots[artifact_id] = bridge
-    links = _chain_links(
-        candidate["last_observed_tick"],
-        candidate["new_ticks"],
-        candidate["bridge_artifact_ids"],
-        snapshots,
-    )
-    if any(link["status"] != "SUPPORTED" for link in links):
-        raise ValueError("Reappearance rebinding requires a fully SUPPORTED bridge chain")
-    if _pairs(links) != candidate["pairs"]:
-        raise ValueError("Reappearance bridge chain does not reproduce its accepted pairs")
     identity = change.temporal_identity
     if identity.get("id") != candidate["temporal_identity_id"]:
         raise ValueError("Reappearance candidate does not belong to the captured identity")
+    captured = [item for item in identities if item.get("id") == identity.get("id")]
+    if len(captured) != 1 or captured[0] != identity:
+        raise ValueError("Reappearance captured identity does not match its snapshot")
     bindings = identity.get("bindings")
     if not isinstance(bindings, list) or not bindings:
         raise ValueError("Reappearance baseline identity has no observed binding")

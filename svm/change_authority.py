@@ -20,6 +20,7 @@ from .revisions import (
     AttachPOPGeometryObservationsChange,
     AttachRasterGeometryObservationsChange,
     AttachRasterSimilarityEvidenceChange,
+    AttachReappearanceRebindingEvidenceChange,
     AttachSparseCompensatedMotionChange,
     AttachSparseObservationPolicyChange,
     AttachSVGGeometryObservationsChange,
@@ -289,6 +290,25 @@ def _verify_reappearance_rebinding(change: Any, resolved: dict[str, ArtifactSnap
     verify_rebind_temporal_identity_change(change, resolved)
 
 
+def _verify_reappearance_evidence(change: Any, resolved: dict[str, ArtifactSnapshot]) -> None:
+    from .adapters.reappearance_rebinding import (
+        verify_attach_reappearance_evidence_change,
+    )
+
+    verify_attach_reappearance_evidence_change(change, resolved)
+
+
+def _verify_generic_append(change: Any, resolved: dict[str, ArtifactSnapshot]) -> None:
+    from .adapters.reappearance_rebinding import MEDIA_TYPE as REAPPEARANCE_MEDIA_TYPE
+
+    for reference in change.references:
+        snapshot = resolved.get(reference.get("id"))
+        if snapshot is not None and snapshot.media_type == REAPPEARANCE_MEDIA_TYPE:
+            raise ValueError(
+                "Reappearance matching evidence requires its registered matching Change"
+            )
+
+
 def _verify_geometry_translation(change: Any, resolved: dict[str, ArtifactSnapshot]) -> None:
     from .adapters.geometry_translation_tracks import verify_geometry_translation_source
 
@@ -453,7 +473,10 @@ CHANGE_AUTHORITIES = {
             AppendSceneFragmentChange, frozenset({"import_scene"}), _single("import_scene")
         ),
         ChangeAuthority(
-            AppendReferencesChange, frozenset({"attach_analysis"}), _single("attach_analysis")
+            AppendReferencesChange,
+            frozenset({"attach_analysis"}),
+            _single("attach_analysis"),
+            _verify_generic_append,
         ),
         ChangeAuthority(
             AttachPOPGeometryObservationsChange,
@@ -490,6 +513,13 @@ CHANGE_AUTHORITIES = {
             frozenset({"promote_temporal_identity"}),
             _promote_temporal_identity,
             _verify_temporal_identity_promotion,
+        ),
+        ChangeAuthority(
+            AttachReappearanceRebindingEvidenceChange,
+            frozenset({"attach_reappearance_rebinding"}),
+            _single("attach_reappearance_rebinding"),
+            _verify_reappearance_evidence,
+            _source_revision,
         ),
         ChangeAuthority(
             RebindTemporalIdentityChange,

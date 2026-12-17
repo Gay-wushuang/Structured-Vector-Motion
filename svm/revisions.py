@@ -895,6 +895,46 @@ class PromoteTemporalIdentityChange:
 
 
 @dataclass(frozen=True)
+class AttachReappearanceRebindingEvidenceChange:
+    """Attach matching evidence after recomputing its full candidate lineage."""
+
+    evidence_reference: dict[str, Any]
+    bridge_references: tuple[dict[str, Any], ...]
+    temporal_identities: tuple[dict[str, Any], ...]
+    temporal_identity_ids: tuple[str, ...]
+    new_ticks: tuple[int, ...]
+    source_revision_id: str
+
+    @property
+    def references(self) -> tuple[dict[str, Any], ...]:
+        return (self.evidence_reference, *self.bridge_references)
+
+    def apply(self, document: dict[str, Any]) -> None:
+        if (
+            not self.temporal_identity_ids
+            or any(not isinstance(item, str) or not item for item in self.temporal_identity_ids)
+            or len(self.temporal_identity_ids) != len(set(self.temporal_identity_ids))
+        ):
+            raise DocumentError("Reappearance matching requires explicit temporal identities")
+        captured_ids = tuple(item.get("id") for item in self.temporal_identities)
+        if any(identity_id not in captured_ids for identity_id in self.temporal_identity_ids):
+            raise DocumentError("Reappearance matching identity snapshot is incomplete")
+        current = tuple(copy.deepcopy(item) for item in document.get("temporal_identities", []))
+        if current != self.temporal_identities:
+            raise DocumentError("STALE_TEMPORAL_IDENTITY: reappearance identity baseline changed")
+        accepted = {reference["id"]: reference for reference in document.get("references", [])}
+        if any(
+            accepted.get(reference.get("id")) != reference for reference in self.bridge_references
+        ):
+            raise DocumentError("Reappearance matching requires accepted R0 bridge evidence")
+        existing = accepted.get(self.evidence_reference.get("id"))
+        if existing is not None and existing != self.evidence_reference:
+            raise DocumentError("Reappearance matching evidence reference is inconsistent")
+        if existing is None:
+            document["references"].append(copy.deepcopy(self.evidence_reference))
+
+
+@dataclass(frozen=True)
 class RebindTemporalIdentityChange:
     """Append forward reappearance bindings to exactly one existing identity."""
 
@@ -904,6 +944,9 @@ class RebindTemporalIdentityChange:
     temporal_identity: dict[str, Any]
     new_bindings: tuple[dict[str, Any], ...]
     source_revision_id: str
+    temporal_identities: tuple[dict[str, Any], ...]
+    temporal_identity_ids: tuple[str, ...]
+    new_ticks: tuple[int, ...]
 
     @property
     def references(self) -> tuple[dict[str, Any], ...]:
@@ -917,6 +960,19 @@ class RebindTemporalIdentityChange:
             accepted.get(reference.get("id")) != reference for reference in self.bridge_references
         ):
             raise DocumentError("Reappearance rebinding requires accepted R0 bridge evidence")
+        if (
+            not self.temporal_identities
+            or not self.temporal_identity_ids
+            or self.temporal_identity.get("id") not in self.temporal_identity_ids
+        ):
+            raise DocumentError(
+                "Reappearance rebinding requires the complete temporal identity snapshot"
+            )
+        current = tuple(copy.deepcopy(item) for item in document.get("temporal_identities", []))
+        if current != self.temporal_identities:
+            raise DocumentError("STALE_TEMPORAL_IDENTITY: reappearance identity set changed")
+        if len(self.new_bindings) != len(self.new_ticks):
+            raise DocumentError("Reappearance rebinding ticks do not match the selected candidate")
         if not isinstance(self.candidate_id, str) or not self.candidate_id:
             raise DocumentError("Reappearance rebinding requires one explicit candidate ID")
         if not self.new_bindings:
@@ -936,15 +992,20 @@ class RebindTemporalIdentityChange:
             for item in identities
             for binding in item["bindings"]
         }
+        observation_ticks: dict[str, set[int]] = {}
+        for item in identities:
+            for binding in item["bindings"]:
+                observation_ticks.setdefault(binding["observation_id"], set()).add(binding["tick"])
         previous_tick = bindings[-1]["tick"]
         appended: list[dict[str, Any]] = []
-        for binding in self.new_bindings:
+        for index, binding in enumerate(self.new_bindings):
             if not isinstance(binding, dict) or set(binding) != {"tick", "observation_id"}:
                 raise DocumentError("Reappearance binding fields are invalid")
             tick, observation_id = binding["tick"], binding["observation_id"]
             if (
                 type(tick) is not int
                 or tick <= previous_tick
+                or tick != self.new_ticks[index]
                 or not isinstance(observation_id, str)
                 or not observation_id.startswith("observation:")
             ):
@@ -959,6 +1020,12 @@ class RebindTemporalIdentityChange:
                 )
             if key in owners:
                 raise DocumentError("Reappearance binding duplicates an existing binding")
+            ticks = observation_ticks.setdefault(observation_id, set())
+            if any(existing != tick for existing in ticks):
+                raise DocumentError(
+                    "Reappearance binding would reuse an observation ID at another tick"
+                )
+            ticks.add(tick)
             owners[key] = identity["id"]
             previous_tick = tick
             appended.append({"tick": tick, "observation_id": observation_id})
