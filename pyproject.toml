@@ -31,7 +31,7 @@ analysis = [
 ]
 dev = [
   "pyright>=1.1.390,<2",
-  "ruff>=0.8,<1",
+  "ruff>=0.17.7,<0.18",
 ]
 
 [project.scripts]

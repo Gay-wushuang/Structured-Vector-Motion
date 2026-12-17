@@ -20,6 +20,7 @@ from .revisions import (
     AttachPOPGeometryObservationsChange,
     AttachRasterGeometryObservationsChange,
     AttachRasterSimilarityEvidenceChange,
+    AttachReappearanceRebindingEvidenceChange,
     AttachSparseCompensatedMotionChange,
     AttachSparseObservationPolicyChange,
     AttachSVGGeometryObservationsChange,
@@ -36,6 +37,7 @@ from .revisions import (
     PromotedGroup,
     PromoteGroupsChange,
     PromoteTemporalIdentityChange,
+    RebindTemporalIdentityChange,
     ReplaceObservedRotationTrackChange,
     ReplaceObservedScaleTrackChange,
     ReplaceObservedTranslationTracksChange,
@@ -282,6 +284,50 @@ def _verify_multi_gap_compensation(change: Any, resolved: dict[str, ArtifactSnap
     verify_multi_gap_compensation_change(change, resolved)
 
 
+def _verify_reappearance_rebinding(change: Any, resolved: dict[str, ArtifactSnapshot]) -> None:
+    from .adapters.reappearance_rebinding import verify_rebind_temporal_identity_change
+
+    verify_rebind_temporal_identity_change(change, resolved)
+
+
+def _verify_reappearance_evidence(change: Any, resolved: dict[str, ArtifactSnapshot]) -> None:
+    from .adapters.reappearance_rebinding import (
+        verify_attach_reappearance_evidence_change,
+    )
+
+    verify_attach_reappearance_evidence_change(change, resolved)
+
+
+def _verify_generic_append(change: Any, resolved: dict[str, ArtifactSnapshot]) -> None:
+    from .adapters.reappearance_rebinding import MEDIA_TYPE as REAPPEARANCE_MEDIA_TYPE
+
+    for reference in change.references:
+        snapshot = resolved.get(reference.get("id"))
+        if snapshot is not None and snapshot.media_type == REAPPEARANCE_MEDIA_TYPE:
+            raise ValueError(
+                "Reappearance matching evidence requires its registered matching Change"
+            )
+
+
+def _verify_layered_with_media_guard(change: Any, resolved: dict[str, ArtifactSnapshot]) -> None:
+    _verify_layered(change, resolved)
+    _verify_generic_append(change, resolved)
+
+
+def _verify_raster_layers_with_media_guard(
+    change: Any, resolved: dict[str, ArtifactSnapshot]
+) -> None:
+    _verify_raster_layers(change, resolved)
+    _verify_generic_append(change, resolved)
+
+
+def _verify_primitive_sequence_with_media_guard(
+    change: Any, resolved: dict[str, ArtifactSnapshot]
+) -> None:
+    _verify_primitive_sequence(change, resolved)
+    _verify_generic_append(change, resolved)
+
+
 def _verify_geometry_translation(change: Any, resolved: dict[str, ArtifactSnapshot]) -> None:
     from .adapters.geometry_translation_tracks import verify_geometry_translation_source
 
@@ -392,6 +438,10 @@ def _promote_temporal_identity(change: Any) -> tuple[Intent, ...]:
     )
 
 
+def _rebind_temporal_identity(change: Any) -> tuple[Intent, ...]:
+    return (("promote_temporal_identity", "document", change.candidate_id),)
+
+
 def _add_keyframe(change: Any) -> tuple[Intent, ...]:
     return (("add_keyframe", change.track_id, change.keyframe_id),)
 
@@ -439,10 +489,16 @@ CHANGE_AUTHORITIES = {
         ),
         ChangeAuthority(AddKeyframeChange, frozenset({"add_keyframe"}), _add_keyframe),
         ChangeAuthority(
-            AppendSceneFragmentChange, frozenset({"import_scene"}), _single("import_scene")
+            AppendSceneFragmentChange,
+            frozenset({"import_scene"}),
+            _single("import_scene"),
+            _verify_generic_append,
         ),
         ChangeAuthority(
-            AppendReferencesChange, frozenset({"attach_analysis"}), _single("attach_analysis")
+            AppendReferencesChange,
+            frozenset({"attach_analysis"}),
+            _single("attach_analysis"),
+            _verify_generic_append,
         ),
         ChangeAuthority(
             AttachPOPGeometryObservationsChange,
@@ -479,6 +535,20 @@ CHANGE_AUTHORITIES = {
             frozenset({"promote_temporal_identity"}),
             _promote_temporal_identity,
             _verify_temporal_identity_promotion,
+        ),
+        ChangeAuthority(
+            AttachReappearanceRebindingEvidenceChange,
+            frozenset({"attach_reappearance_rebinding"}),
+            _single("attach_reappearance_rebinding"),
+            _verify_reappearance_evidence,
+            _source_revision,
+        ),
+        ChangeAuthority(
+            RebindTemporalIdentityChange,
+            frozenset({"promote_temporal_identity"}),
+            _rebind_temporal_identity,
+            _verify_reappearance_rebinding,
+            _source_revision,
         ),
         ChangeAuthority(
             AttachObservedMotionEvidenceChange,
@@ -612,25 +682,30 @@ CHANGE_AUTHORITIES = {
             _verify_observed_translation_tracks,
             _source_revision,
         ),
-        ChangeAuthority(ReplaceSceneFragmentChange, frozenset({"reconcile_scene"}), _replace_scene),
+        ChangeAuthority(
+            ReplaceSceneFragmentChange,
+            frozenset({"reconcile_scene"}),
+            _replace_scene,
+            _verify_generic_append,
+        ),
         ChangeAuthority(SplitEntityChange, frozenset({"split_entity"}), _split_entity),
         ChangeAuthority(
             ImportLayeredSceneChange,
             frozenset({"import_scene"}),
             _single("import_scene"),
-            _verify_layered,
+            _verify_layered_with_media_guard,
         ),
         ChangeAuthority(
             ImportRasterLayerEvidenceChange,
             frozenset({"import_scene"}),
             _single("import_scene"),
-            _verify_raster_layers,
+            _verify_raster_layers_with_media_guard,
         ),
         ChangeAuthority(
             ImportPrimitiveSequenceChange,
             frozenset({"import_scene"}),
             _single("import_scene"),
-            _verify_primitive_sequence,
+            _verify_primitive_sequence_with_media_guard,
         ),
     )
 }
