@@ -1,0 +1,41 @@
+{
+  "scenario": "repeated-content",
+  "observation_schema": "svm-primitive-observations-0.1",
+  "canvas": [100, 100],
+  "schedule": [0, 12],
+  "frames": [
+    {
+      "tick": 0,
+      "primitives": [
+        {
+          "observation_id": "observation:subject-0000",
+          "primitive_type": "ellipse",
+          "bounds": [40, 40, 60, 60],
+          "fill": "#00FF00"
+        }
+      ]
+    },
+    {
+      "tick": 12,
+      "primitives": [
+        {
+          "observation_id": "observation:subject-0012",
+          "primitive_type": "ellipse",
+          "bounds": [40, 40, 60, 60],
+          "fill": "#00FF00"
+        }
+      ]
+    }
+  ],
+  "visibility": [],
+  "truth": {
+    "object_center_by_tick": {"0": [50, 50], "12": [50, 50]},
+    "visible_ticks": [0, 12],
+    "occluded_ticks": [],
+    "unknown_ticks": [],
+    "identity_binding_ticks": [0, 12],
+    "failure_intervals": [],
+    "occlusion_intervals": [],
+    "displacement_per_pair": {"0->12": [0, 0]}
+  }
+}

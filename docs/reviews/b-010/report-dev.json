@@ -1,0 +1,1689 @@
+{
+  "aggregate": {
+    "blocked": 0,
+    "failed": 0,
+    "measured": 4,
+    "not_applicable": 0,
+    "passed": 0,
+    "status": "MEASURED"
+  },
+  "binding_issues": [],
+  "candidate_sha": "ae076395986706565b55b9372545b9f481af9277",
+  "cases": [
+    {
+      "case_id": "B-P-01",
+      "checks": [
+        {
+          "actual": 1.0,
+          "adjudicated": true,
+          "evidence_level": "E0",
+          "id": "B-M1",
+          "kind": "bounded",
+          "note": "every visible tick has an explicit observation frame",
+          "status": "PASS",
+          "threshold": {
+            "comparator": ">=",
+            "unit": "ratio",
+            "value": 1.0
+          },
+          "unit": "ratio"
+        },
+        {
+          "actual": 0,
+          "adjudicated": true,
+          "evidence_level": "E0",
+          "expected": 0,
+          "id": "B-M6a",
+          "kind": "exact",
+          "reason": "identity count, binding target and every Track target must be exact",
+          "status": "PASS"
+        },
+        {
+          "actual": 0,
+          "adjudicated": true,
+          "evidence_level": "E0",
+          "expected": 0,
+          "id": "B-M7",
+          "kind": "exact",
+          "reason": "occluded, interpolated or missing ticks must never be reported OBSERVED",
+          "status": "PASS"
+        },
+        {
+          "actual": [
+            {
+              "end_tick": 11,
+              "reason": "no_observation",
+              "start_tick": 1,
+              "state": "MISSING"
+            },
+            {
+              "end_tick": 23,
+              "reason": "no_observation",
+              "start_tick": 13,
+              "state": "MISSING"
+            },
+            {
+              "end_tick": 35,
+              "reason": "no_observation",
+              "start_tick": 25,
+              "state": "MISSING"
+            }
+          ],
+          "adjudicated": true,
+          "evidence_level": "E0",
+          "expected": [
+            {
+              "end_tick": 11,
+              "reason": "no_observation",
+              "start_tick": 1,
+              "state": "MISSING"
+            },
+            {
+              "end_tick": 23,
+              "reason": "no_observation",
+              "start_tick": 13,
+              "state": "MISSING"
+            },
+            {
+              "end_tick": 35,
+              "reason": "no_observation",
+              "start_tick": 25,
+              "state": "MISSING"
+            }
+          ],
+          "id": "B-M9",
+          "kind": "exact",
+          "reason": null,
+          "status": "PASS"
+        },
+        {
+          "actual": [
+            0,
+            12,
+            24,
+            36
+          ],
+          "adjudicated": true,
+          "evidence_level": "E0",
+          "expected": [
+            0,
+            12,
+            24,
+            36
+          ],
+          "id": "B-K.observed_ticks",
+          "kind": "exact",
+          "reason": null,
+          "status": "PASS"
+        },
+        {
+          "actual": [
+            [
+              0,
+              12,
+              "scale",
+              "UNCERTAIN"
+            ],
+            [
+              0,
+              12,
+              "translate.x",
+              "UNCERTAIN"
+            ],
+            [
+              0,
+              12,
+              "translate.y",
+              "UNCERTAIN"
+            ],
+            [
+              12,
+              24,
+              "scale",
+              "UNCERTAIN"
+            ],
+            [
+              12,
+              24,
+              "translate.x",
+              "UNCERTAIN"
+            ],
+            [
+              12,
+              24,
+              "translate.y",
+              "UNCERTAIN"
+            ],
+            [
+              24,
+              36,
+              "scale",
+              "UNCERTAIN"
+            ],
+            [
+              24,
+              36,
+              "translate.x",
+              "UNCERTAIN"
+            ],
+            [
+              24,
+              36,
+              "translate.y",
+              "UNCERTAIN"
+            ]
+          ],
+          "adjudicated": true,
+          "evidence_level": "E0",
+          "expected": [
+            [
+              0,
+              12,
+              "scale",
+              "UNCERTAIN"
+            ],
+            [
+              0,
+              12,
+              "translate.x",
+              "UNCERTAIN"
+            ],
+            [
+              0,
+              12,
+              "translate.y",
+              "UNCERTAIN"
+            ],
+            [
+              12,
+              24,
+              "scale",
+              "UNCERTAIN"
+            ],
+            [
+              12,
+              24,
+              "translate.x",
+              "UNCERTAIN"
+            ],
+            [
+              12,
+              24,
+              "translate.y",
+              "UNCERTAIN"
+            ],
+            [
+              24,
+              36,
+              "scale",
+              "UNCERTAIN"
+            ],
+            [
+              24,
+              36,
+              "translate.x",
+              "UNCERTAIN"
+            ],
+            [
+              24,
+              36,
+              "translate.y",
+              "UNCERTAIN"
+            ]
+          ],
+          "id": "B-K.intervals",
+          "kind": "exact",
+          "reason": null,
+          "status": "PASS"
+        },
+        {
+          "actual": [],
+          "adjudicated": true,
+          "evidence_level": "E0",
+          "expected": [],
+          "id": "B-K.lineage",
+          "kind": "exact",
+          "reason": null,
+          "status": "PASS"
+        },
+        {
+          "actual": [],
+          "adjudicated": true,
+          "evidence_level": "E0",
+          "expected": [],
+          "id": "B-K.identity",
+          "kind": "exact",
+          "reason": null,
+          "status": "PASS"
+        },
+        {
+          "actual": true,
+          "adjudicated": true,
+          "evidence_level": "E0",
+          "expected": true,
+          "id": "B-K.references_only",
+          "kind": "exact",
+          "reason": null,
+          "status": "PASS"
+        },
+        {
+          "actual": true,
+          "adjudicated": true,
+          "evidence_level": "E0",
+          "expected": true,
+          "id": "B-K.reject_gap",
+          "kind": "exact",
+          "reason": null,
+          "status": "PASS"
+        },
+        {
+          "actual": [],
+          "adjudicated": true,
+          "evidence_level": "E0",
+          "expected": [],
+          "id": "B-M11.sampled_ticks",
+          "kind": "exact",
+          "reason": "production samples every tick in the declared tick domain",
+          "status": "PASS"
+        },
+        {
+          "actual": {
+            "count": 4.0,
+            "max": 2.061552983382475e-10,
+            "mean": 6.403882561881651e-11,
+            "rmse": 1.0606602595392375e-10
+          },
+          "adjudicated": false,
+          "candidate_threshold": {
+            "max": 1.0,
+            "mean": 0.5
+          },
+          "evidence_level": "E3",
+          "id": "B-M2",
+          "kind": "measurement",
+          "note": "observed ticks only",
+          "status": "MEASURED",
+          "unit": "px"
+        },
+        {
+          "actual": {
+            "count": 4.0,
+            "max": 0.0,
+            "mean": 0.0,
+            "rmse": 0.0
+          },
+          "adjudicated": false,
+          "candidate_threshold": {
+            "max": 1.0,
+            "mean": 0.5
+          },
+          "evidence_level": "E3",
+          "id": "B-M3",
+          "kind": "measurement",
+          "note": null,
+          "status": "MEASURED",
+          "unit": "degrees"
+        },
+        {
+          "actual": {
+            "count": 4.0,
+            "max": 7.000178214866537e-12,
+            "mean": 2.385064368226608e-12,
+            "rmse": 3.723388835356058e-12
+          },
+          "adjudicated": false,
+          "candidate_threshold": {
+            "mean": 0.01
+          },
+          "evidence_level": "E3",
+          "id": "B-M4",
+          "kind": "measurement",
+          "note": null,
+          "status": "MEASURED",
+          "unit": "ratio"
+        },
+        {
+          "actual": {
+            "count": 4.0,
+            "max": 2.061552983382475e-10,
+            "mean": 6.403882561881651e-11,
+            "rmse": 1.0606602595392375e-10
+          },
+          "adjudicated": false,
+          "candidate_threshold": null,
+          "evidence_level": "E3",
+          "id": "B-M5.observed",
+          "kind": "measurement",
+          "note": "position error at ticks with an observation frame",
+          "status": "MEASURED",
+          "unit": "px"
+        },
+        {
+          "actual": {
+            "count": 33.0,
+            "max": 1.9003011012216244e-10,
+            "mean": 8.109555675077195e-11,
+            "rmse": 9.941943993386691e-11
+          },
+          "adjudicated": false,
+          "candidate_threshold": null,
+          "evidence_level": "E3",
+          "id": "B-M5.interpolated",
+          "kind": "measurement",
+          "note": "non-observed ticks are reported separately and never counted as observations",
+          "status": "MEASURED",
+          "unit": "px"
+        }
+      ],
+      "first_blocker": null,
+      "first_failure": null,
+      "status": "MEASURED"
+    },
+    {
+      "case_id": "B-P-02",
+      "checks": [
+        {
+          "actual": 1.0,
+          "adjudicated": true,
+          "evidence_level": "E0",
+          "id": "B-M1",
+          "kind": "bounded",
+          "note": "every visible tick has an explicit observation frame",
+          "status": "PASS",
+          "threshold": {
+            "comparator": ">=",
+            "unit": "ratio",
+            "value": 1.0
+          },
+          "unit": "ratio"
+        },
+        {
+          "actual": 0,
+          "adjudicated": true,
+          "evidence_level": "E0",
+          "expected": 0,
+          "id": "B-M6a",
+          "kind": "exact",
+          "reason": "identity count, binding target and every Track target must be exact",
+          "status": "PASS"
+        },
+        {
+          "actual": 0,
+          "adjudicated": true,
+          "evidence_level": "E0",
+          "expected": 0,
+          "id": "B-M7",
+          "kind": "exact",
+          "reason": "occluded, interpolated or missing ticks must never be reported OBSERVED",
+          "status": "PASS"
+        },
+        {
+          "actual": [
+            {
+              "end_tick": 5,
+              "reason": "no_observation",
+              "start_tick": 1,
+              "state": "MISSING"
+            },
+            {
+              "end_tick": 11,
+              "reason": "no_observation",
+              "start_tick": 7,
+              "state": "MISSING"
+            },
+            {
+              "end_tick": 23,
+              "reason": "no_observation",
+              "start_tick": 13,
+              "state": "MISSING"
+            },
+            {
+              "end_tick": 29,
+              "reason": "no_observation",
+              "start_tick": 25,
+              "state": "MISSING"
+            },
+            {
+              "end_tick": 35,
+              "reason": "no_observation",
+              "start_tick": 31,
+              "state": "MISSING"
+            }
+          ],
+          "adjudicated": true,
+          "evidence_level": "E0",
+          "expected": [
+            {
+              "end_tick": 5,
+              "reason": "no_observation",
+              "start_tick": 1,
+              "state": "MISSING"
+            },
+            {
+              "end_tick": 11,
+              "reason": "no_observation",
+              "start_tick": 7,
+              "state": "MISSING"
+            },
+            {
+              "end_tick": 23,
+              "reason": "no_observation",
+              "start_tick": 13,
+              "state": "MISSING"
+            },
+            {
+              "end_tick": 29,
+              "reason": "no_observation",
+              "start_tick": 25,
+              "state": "MISSING"
+            },
+            {
+              "end_tick": 35,
+              "reason": "no_observation",
+              "start_tick": 31,
+              "state": "MISSING"
+            }
+          ],
+          "id": "B-M9",
+          "kind": "exact",
+          "reason": null,
+          "status": "PASS"
+        },
+        {
+          "actual": [
+            0,
+            6,
+            12,
+            24,
+            30,
+            36
+          ],
+          "adjudicated": true,
+          "evidence_level": "E0",
+          "expected": [
+            0,
+            6,
+            12,
+            24,
+            30,
+            36
+          ],
+          "id": "B-K.observed_ticks",
+          "kind": "exact",
+          "reason": null,
+          "status": "PASS"
+        },
+        {
+          "actual": [
+            [
+              0,
+              6,
+              "scale",
+              "UNCERTAIN"
+            ],
+            [
+              0,
+              6,
+              "translate.x",
+              "UNCERTAIN"
+            ],
+            [
+              0,
+              6,
+              "translate.y",
+              "UNCERTAIN"
+            ],
+            [
+              6,
+              12,
+              "scale",
+              "UNCERTAIN"
+            ],
+            [
+              6,
+              12,
+              "translate.x",
+              "UNCERTAIN"
+            ],
+            [
+              6,
+              12,
+              "translate.y",
+              "UNCERTAIN"
+            ],
+            [
+              12,
+              24,
+              "scale",
+              "UNCERTAIN"
+            ],
+            [
+              12,
+              24,
+              "translate.x",
+              "UNCERTAIN"
+            ],
+            [
+              12,
+              24,
+              "translate.y",
+              "UNCERTAIN"
+            ],
+            [
+              24,
+              30,
+              "scale",
+              "UNCERTAIN"
+            ],
+            [
+              24,
+              30,
+              "translate.x",
+              "UNCERTAIN"
+            ],
+            [
+              24,
+              30,
+              "translate.y",
+              "UNCERTAIN"
+            ],
+            [
+              30,
+              36,
+              "scale",
+              "UNCERTAIN"
+            ],
+            [
+              30,
+              36,
+              "translate.x",
+              "UNCERTAIN"
+            ],
+            [
+              30,
+              36,
+              "translate.y",
+              "UNCERTAIN"
+            ]
+          ],
+          "adjudicated": true,
+          "evidence_level": "E0",
+          "expected": [
+            [
+              0,
+              6,
+              "scale",
+              "UNCERTAIN"
+            ],
+            [
+              0,
+              6,
+              "translate.x",
+              "UNCERTAIN"
+            ],
+            [
+              0,
+              6,
+              "translate.y",
+              "UNCERTAIN"
+            ],
+            [
+              6,
+              12,
+              "scale",
+              "UNCERTAIN"
+            ],
+            [
+              6,
+              12,
+              "translate.x",
+              "UNCERTAIN"
+            ],
+            [
+              6,
+              12,
+              "translate.y",
+              "UNCERTAIN"
+            ],
+            [
+              12,
+              24,
+              "scale",
+              "UNCERTAIN"
+            ],
+            [
+              12,
+              24,
+              "translate.x",
+              "UNCERTAIN"
+            ],
+            [
+              12,
+              24,
+              "translate.y",
+              "UNCERTAIN"
+            ],
+            [
+              24,
+              30,
+              "scale",
+              "UNCERTAIN"
+            ],
+            [
+              24,
+              30,
+              "translate.x",
+              "UNCERTAIN"
+            ],
+            [
+              24,
+              30,
+              "translate.y",
+              "UNCERTAIN"
+            ],
+            [
+              30,
+              36,
+              "scale",
+              "UNCERTAIN"
+            ],
+            [
+              30,
+              36,
+              "translate.x",
+              "UNCERTAIN"
+            ],
+            [
+              30,
+              36,
+              "translate.y",
+              "UNCERTAIN"
+            ]
+          ],
+          "id": "B-K.intervals",
+          "kind": "exact",
+          "reason": null,
+          "status": "PASS"
+        },
+        {
+          "actual": [],
+          "adjudicated": true,
+          "evidence_level": "E0",
+          "expected": [],
+          "id": "B-K.lineage",
+          "kind": "exact",
+          "reason": null,
+          "status": "PASS"
+        },
+        {
+          "actual": [],
+          "adjudicated": true,
+          "evidence_level": "E0",
+          "expected": [],
+          "id": "B-K.identity",
+          "kind": "exact",
+          "reason": null,
+          "status": "PASS"
+        },
+        {
+          "actual": true,
+          "adjudicated": true,
+          "evidence_level": "E0",
+          "expected": true,
+          "id": "B-K.references_only",
+          "kind": "exact",
+          "reason": null,
+          "status": "PASS"
+        },
+        {
+          "actual": true,
+          "adjudicated": true,
+          "evidence_level": "E0",
+          "expected": true,
+          "id": "B-K.reject_gap",
+          "kind": "exact",
+          "reason": null,
+          "status": "PASS"
+        },
+        {
+          "actual": [],
+          "adjudicated": true,
+          "evidence_level": "E0",
+          "expected": [],
+          "id": "B-M11.sampled_ticks",
+          "kind": "exact",
+          "reason": "production samples every tick in the declared tick domain",
+          "status": "PASS"
+        },
+        {
+          "actual": {
+            "count": 6.0,
+            "max": 2.4999735614983365e-10,
+            "mean": 1.0331979754455968e-10,
+            "rmse": 1.3228746460967427e-10
+          },
+          "adjudicated": false,
+          "candidate_threshold": {
+            "max": 1.0,
+            "mean": 0.5
+          },
+          "evidence_level": "E3",
+          "id": "B-M2",
+          "kind": "measurement",
+          "note": "observed ticks only",
+          "status": "MEASURED",
+          "unit": "px"
+        },
+        {
+          "actual": {
+            "count": 6.0,
+            "max": 9.99875737761613e-11,
+            "mean": 3.167125820861353e-11,
+            "rmse": 4.60070899805201e-11
+          },
+          "adjudicated": false,
+          "candidate_threshold": {
+            "max": 1.0,
+            "mean": 0.5
+          },
+          "evidence_level": "E3",
+          "id": "B-M3",
+          "kind": "measurement",
+          "note": null,
+          "status": "MEASURED",
+          "unit": "degrees"
+        },
+        {
+          "actual": {
+            "count": 6.0,
+            "max": 7.670752921740132e-12,
+            "mean": 2.9627411635146927e-12,
+            "rmse": 3.951200037700627e-12
+          },
+          "adjudicated": false,
+          "candidate_threshold": {
+            "mean": 0.01
+          },
+          "evidence_level": "E3",
+          "id": "B-M4",
+          "kind": "measurement",
+          "note": null,
+          "status": "MEASURED",
+          "unit": "ratio"
+        },
+        {
+          "actual": {
+            "count": 6.0,
+            "max": 2.4999735614983365e-10,
+            "mean": 1.0331979754455968e-10,
+            "rmse": 1.3228746460967427e-10
+          },
+          "adjudicated": false,
+          "candidate_threshold": null,
+          "evidence_level": "E3",
+          "id": "B-M5.observed",
+          "kind": "measurement",
+          "note": "position error at ticks with an observation frame",
+          "status": "MEASURED",
+          "unit": "px"
+        },
+        {
+          "actual": {
+            "count": 31.0,
+            "max": 1.9184997477756625e-10,
+            "mean": 6.826286335178091e-11,
+            "rmse": 8.048942655527331e-11
+          },
+          "adjudicated": false,
+          "candidate_threshold": null,
+          "evidence_level": "E3",
+          "id": "B-M5.interpolated",
+          "kind": "measurement",
+          "note": "non-observed ticks are reported separately and never counted as observations",
+          "status": "MEASURED",
+          "unit": "px"
+        }
+      ],
+      "first_blocker": null,
+      "first_failure": null,
+      "status": "MEASURED"
+    },
+    {
+      "case_id": "B-K-04",
+      "checks": [
+        {
+          "actual": 1.0,
+          "adjudicated": true,
+          "evidence_level": "E0",
+          "id": "B-M1",
+          "kind": "bounded",
+          "note": "every visible tick has an explicit observation frame",
+          "status": "PASS",
+          "threshold": {
+            "comparator": ">=",
+            "unit": "ratio",
+            "value": 1.0
+          },
+          "unit": "ratio"
+        },
+        {
+          "actual": 0,
+          "adjudicated": true,
+          "evidence_level": "E0",
+          "expected": 0,
+          "id": "B-M6a",
+          "kind": "exact",
+          "reason": "identity count, binding target and every Track target must be exact",
+          "status": "PASS"
+        },
+        {
+          "actual": 0,
+          "adjudicated": true,
+          "evidence_level": "E0",
+          "expected": 0,
+          "id": "B-M7",
+          "kind": "exact",
+          "reason": "occluded, interpolated or missing ticks must never be reported OBSERVED",
+          "status": "PASS"
+        },
+        {
+          "actual": [
+            {
+              "end_tick": 11,
+              "reason": "no_observation",
+              "start_tick": 1,
+              "state": "MISSING"
+            }
+          ],
+          "adjudicated": true,
+          "evidence_level": "E0",
+          "expected": [
+            {
+              "end_tick": 11,
+              "reason": "no_observation",
+              "start_tick": 1,
+              "state": "MISSING"
+            }
+          ],
+          "id": "B-M9",
+          "kind": "exact",
+          "reason": null,
+          "status": "PASS"
+        },
+        {
+          "actual": [
+            0,
+            12
+          ],
+          "adjudicated": true,
+          "evidence_level": "E0",
+          "expected": [
+            0,
+            12
+          ],
+          "id": "B-K.observed_ticks",
+          "kind": "exact",
+          "reason": null,
+          "status": "PASS"
+        },
+        {
+          "actual": [
+            [
+              0,
+              12,
+              "scale",
+              "SUPPORTED"
+            ],
+            [
+              0,
+              12,
+              "translate.x",
+              "SUPPORTED"
+            ],
+            [
+              0,
+              12,
+              "translate.y",
+              "SUPPORTED"
+            ]
+          ],
+          "adjudicated": true,
+          "evidence_level": "E0",
+          "expected": [
+            [
+              0,
+              12,
+              "scale",
+              "SUPPORTED"
+            ],
+            [
+              0,
+              12,
+              "translate.x",
+              "SUPPORTED"
+            ],
+            [
+              0,
+              12,
+              "translate.y",
+              "SUPPORTED"
+            ]
+          ],
+          "id": "B-K.intervals",
+          "kind": "exact",
+          "reason": null,
+          "status": "PASS"
+        },
+        {
+          "actual": [],
+          "adjudicated": true,
+          "evidence_level": "E0",
+          "expected": [],
+          "id": "B-K.lineage",
+          "kind": "exact",
+          "reason": null,
+          "status": "PASS"
+        },
+        {
+          "actual": [],
+          "adjudicated": true,
+          "evidence_level": "E0",
+          "expected": [],
+          "id": "B-K.identity",
+          "kind": "exact",
+          "reason": null,
+          "status": "PASS"
+        },
+        {
+          "actual": true,
+          "adjudicated": true,
+          "evidence_level": "E0",
+          "expected": true,
+          "id": "B-K.references_only",
+          "kind": "exact",
+          "reason": null,
+          "status": "PASS"
+        },
+        {
+          "actual": true,
+          "adjudicated": true,
+          "evidence_level": "E0",
+          "expected": true,
+          "id": "B-K.reject_gap",
+          "kind": "exact",
+          "reason": null,
+          "status": "PASS"
+        },
+        {
+          "actual": [],
+          "adjudicated": true,
+          "evidence_level": "E0",
+          "expected": [],
+          "id": "B-M11.sampled_ticks",
+          "kind": "exact",
+          "reason": "production samples every tick in the declared tick domain",
+          "status": "PASS"
+        },
+        {
+          "actual": {
+            "count": 2.0,
+            "max": 5.000000413701855e-11,
+            "mean": 2.5000002068509275e-11,
+            "rmse": 3.535534198464125e-11
+          },
+          "adjudicated": false,
+          "candidate_threshold": {
+            "max": 1.0,
+            "mean": 0.5
+          },
+          "evidence_level": "E3",
+          "id": "B-M2",
+          "kind": "measurement",
+          "note": "observed ticks only",
+          "status": "MEASURED",
+          "unit": "px"
+        },
+        {
+          "actual": {
+            "count": 2.0,
+            "max": 0.0,
+            "mean": 0.0,
+            "rmse": 0.0
+          },
+          "adjudicated": false,
+          "candidate_threshold": {
+            "max": 1.0,
+            "mean": 0.5
+          },
+          "evidence_level": "E3",
+          "id": "B-M3",
+          "kind": "measurement",
+          "note": null,
+          "status": "MEASURED",
+          "unit": "degrees"
+        },
+        {
+          "actual": {
+            "count": 2.0,
+            "max": 0.0,
+            "mean": 0.0,
+            "rmse": 0.0
+          },
+          "adjudicated": false,
+          "candidate_threshold": {
+            "mean": 0.01
+          },
+          "evidence_level": "E3",
+          "id": "B-M4",
+          "kind": "measurement",
+          "note": null,
+          "status": "MEASURED",
+          "unit": "ratio"
+        },
+        {
+          "actual": {
+            "count": 2.0,
+            "max": 5.000000413701855e-11,
+            "mean": 2.5000002068509275e-11,
+            "rmse": 3.535534198464125e-11
+          },
+          "adjudicated": false,
+          "candidate_threshold": null,
+          "evidence_level": "E3",
+          "id": "B-M5.observed",
+          "kind": "measurement",
+          "note": "position error at ticks with an observation frame",
+          "status": "MEASURED",
+          "unit": "px"
+        },
+        {
+          "actual": {
+            "count": 11.0,
+            "max": 4.583355917020526e-11,
+            "mean": 2.49999818826361e-11,
+            "rmse": 2.825969572025155e-11
+          },
+          "adjudicated": false,
+          "candidate_threshold": null,
+          "evidence_level": "E3",
+          "id": "B-M5.interpolated",
+          "kind": "measurement",
+          "note": "non-observed ticks are reported separately and never counted as observations",
+          "status": "MEASURED",
+          "unit": "px"
+        }
+      ],
+      "first_blocker": null,
+      "first_failure": null,
+      "status": "MEASURED"
+    },
+    {
+      "case_id": "B-N-03",
+      "checks": [
+        {
+          "actual": [
+            "observation:0-10-13",
+            "observation:0-78-13",
+            "observation:1-14-13",
+            "observation:1-72-13",
+            "observation:11-27-13",
+            "observation:11-71-13",
+            "observation:2-14-13",
+            "observation:2-72-13",
+            "observation:3-68-13",
+            "observation:3-76-13",
+            "observation:4-22-13",
+            "observation:4-76-13",
+            "observation:5-23-13",
+            "observation:6-24-13",
+            "observation:7-25-13",
+            "observation:7-74-13",
+            "observation:8-34-13",
+            "observation:9-38-13"
+          ],
+          "adjudicated": true,
+          "evidence_level": "E0",
+          "expected": [
+            "observation:0-10-13",
+            "observation:0-78-13",
+            "observation:1-14-13",
+            "observation:1-72-13",
+            "observation:11-27-13",
+            "observation:11-71-13",
+            "observation:2-14-13",
+            "observation:2-72-13",
+            "observation:3-68-13",
+            "observation:3-76-13",
+            "observation:4-22-13",
+            "observation:4-76-13",
+            "observation:5-23-13",
+            "observation:6-24-13",
+            "observation:7-25-13",
+            "observation:7-74-13",
+            "observation:8-34-13",
+            "observation:9-38-13"
+          ],
+          "id": "B-M1.occurrences",
+          "kind": "exact",
+          "reason": null,
+          "status": "PASS"
+        },
+        {
+          "actual": [
+            [
+              0,
+              "observation:0-10-13"
+            ],
+            [
+              1,
+              "observation:1-14-13"
+            ],
+            [
+              2,
+              "observation:2-72-13"
+            ],
+            [
+              3,
+              "observation:3-68-13"
+            ],
+            [
+              4,
+              "observation:4-22-13"
+            ],
+            [
+              7,
+              "observation:7-25-13"
+            ],
+            [
+              11,
+              "observation:11-27-13"
+            ]
+          ],
+          "adjudicated": true,
+          "evidence_level": "E0",
+          "expected": [
+            [
+              0,
+              "observation:0-10-13"
+            ],
+            [
+              1,
+              "observation:1-14-13"
+            ],
+            [
+              2,
+              "observation:2-72-13"
+            ],
+            [
+              3,
+              "observation:3-68-13"
+            ],
+            [
+              4,
+              "observation:4-22-13"
+            ],
+            [
+              7,
+              "observation:7-25-13"
+            ],
+            [
+              11,
+              "observation:11-27-13"
+            ]
+          ],
+          "id": "B-M1.subject",
+          "kind": "exact",
+          "reason": null,
+          "status": "PASS"
+        },
+        {
+          "actual": [],
+          "adjudicated": true,
+          "evidence_level": "E0",
+          "expected": [],
+          "id": "B-M6a.identities",
+          "kind": "exact",
+          "reason": null,
+          "status": "PASS"
+        },
+        {
+          "actual": [],
+          "adjudicated": true,
+          "evidence_level": "E0",
+          "expected": [],
+          "id": "B-M6a.tracks",
+          "kind": "exact",
+          "reason": null,
+          "status": "PASS"
+        },
+        {
+          "actual": [
+            [
+              "observation:0-10-13",
+              "observation:1-14-13"
+            ],
+            [
+              "observation:0-10-13",
+              "observation:1-72-13"
+            ],
+            [
+              "observation:0-78-13",
+              "observation:1-14-13"
+            ],
+            [
+              "observation:0-78-13",
+              "observation:1-72-13"
+            ],
+            [
+              "observation:1-14-13",
+              "observation:2-14-13"
+            ],
+            [
+              "observation:1-14-13",
+              "observation:2-72-13"
+            ],
+            [
+              "observation:1-72-13",
+              "observation:2-14-13"
+            ],
+            [
+              "observation:1-72-13",
+              "observation:2-72-13"
+            ],
+            [
+              "observation:2-14-13",
+              "observation:3-68-13"
+            ],
+            [
+              "observation:2-14-13",
+              "observation:3-76-13"
+            ],
+            [
+              "observation:2-72-13",
+              "observation:3-68-13"
+            ],
+            [
+              "observation:2-72-13",
+              "observation:3-76-13"
+            ],
+            [
+              "observation:3-68-13",
+              "observation:4-22-13"
+            ],
+            [
+              "observation:3-68-13",
+              "observation:4-76-13"
+            ],
+            [
+              "observation:3-76-13",
+              "observation:4-22-13"
+            ],
+            [
+              "observation:3-76-13",
+              "observation:4-76-13"
+            ],
+            [
+              "observation:4-22-13",
+              "observation:5-23-13"
+            ],
+            [
+              "observation:4-22-13",
+              "observation:7-25-13"
+            ],
+            [
+              "observation:4-22-13",
+              "observation:7-74-13"
+            ],
+            [
+              "observation:4-76-13",
+              "observation:5-23-13"
+            ],
+            [
+              "observation:4-76-13",
+              "observation:7-25-13"
+            ],
+            [
+              "observation:4-76-13",
+              "observation:7-74-13"
+            ],
+            [
+              "observation:5-23-13",
+              "observation:6-24-13"
+            ],
+            [
+              "observation:6-24-13",
+              "observation:7-25-13"
+            ],
+            [
+              "observation:6-24-13",
+              "observation:7-74-13"
+            ],
+            [
+              "observation:7-25-13",
+              "observation:11-27-13"
+            ],
+            [
+              "observation:7-25-13",
+              "observation:11-71-13"
+            ],
+            [
+              "observation:7-25-13",
+              "observation:8-34-13"
+            ],
+            [
+              "observation:7-74-13",
+              "observation:11-27-13"
+            ],
+            [
+              "observation:7-74-13",
+              "observation:11-71-13"
+            ],
+            [
+              "observation:7-74-13",
+              "observation:8-34-13"
+            ],
+            [
+              "observation:8-34-13",
+              "observation:9-38-13"
+            ],
+            [
+              "observation:9-38-13",
+              "observation:11-27-13"
+            ],
+            [
+              "observation:9-38-13",
+              "observation:11-71-13"
+            ]
+          ],
+          "adjudicated": true,
+          "evidence_level": "E0",
+          "expected": [
+            [
+              "observation:0-10-13",
+              "observation:1-14-13"
+            ],
+            [
+              "observation:0-10-13",
+              "observation:1-72-13"
+            ],
+            [
+              "observation:0-78-13",
+              "observation:1-14-13"
+            ],
+            [
+              "observation:0-78-13",
+              "observation:1-72-13"
+            ],
+            [
+              "observation:1-14-13",
+              "observation:2-14-13"
+            ],
+            [
+              "observation:1-14-13",
+              "observation:2-72-13"
+            ],
+            [
+              "observation:1-72-13",
+              "observation:2-14-13"
+            ],
+            [
+              "observation:1-72-13",
+              "observation:2-72-13"
+            ],
+            [
+              "observation:2-14-13",
+              "observation:3-68-13"
+            ],
+            [
+              "observation:2-14-13",
+              "observation:3-76-13"
+            ],
+            [
+              "observation:2-72-13",
+              "observation:3-68-13"
+            ],
+            [
+              "observation:2-72-13",
+              "observation:3-76-13"
+            ],
+            [
+              "observation:3-68-13",
+              "observation:4-22-13"
+            ],
+            [
+              "observation:3-68-13",
+              "observation:4-76-13"
+            ],
+            [
+              "observation:3-76-13",
+              "observation:4-22-13"
+            ],
+            [
+              "observation:3-76-13",
+              "observation:4-76-13"
+            ],
+            [
+              "observation:4-22-13",
+              "observation:5-23-13"
+            ],
+            [
+              "observation:4-22-13",
+              "observation:7-25-13"
+            ],
+            [
+              "observation:4-22-13",
+              "observation:7-74-13"
+            ],
+            [
+              "observation:4-76-13",
+              "observation:5-23-13"
+            ],
+            [
+              "observation:4-76-13",
+              "observation:7-25-13"
+            ],
+            [
+              "observation:4-76-13",
+              "observation:7-74-13"
+            ],
+            [
+              "observation:5-23-13",
+              "observation:6-24-13"
+            ],
+            [
+              "observation:6-24-13",
+              "observation:7-25-13"
+            ],
+            [
+              "observation:6-24-13",
+              "observation:7-74-13"
+            ],
+            [
+              "observation:7-25-13",
+              "observation:11-27-13"
+            ],
+            [
+              "observation:7-25-13",
+              "observation:11-71-13"
+            ],
+            [
+              "observation:7-25-13",
+              "observation:8-34-13"
+            ],
+            [
+              "observation:7-74-13",
+              "observation:11-27-13"
+            ],
+            [
+              "observation:7-74-13",
+              "observation:11-71-13"
+            ],
+            [
+              "observation:7-74-13",
+              "observation:8-34-13"
+            ],
+            [
+              "observation:8-34-13",
+              "observation:9-38-13"
+            ],
+            [
+              "observation:9-38-13",
+              "observation:11-27-13"
+            ],
+            [
+              "observation:9-38-13",
+              "observation:11-71-13"
+            ]
+          ],
+          "id": "B-R0.coverage",
+          "kind": "exact",
+          "reason": null,
+          "status": "PASS"
+        },
+        {
+          "actual": 0,
+          "adjudicated": true,
+          "evidence_level": "E0",
+          "expected": 0,
+          "id": "B-R0.ambiguity",
+          "kind": "exact",
+          "reason": null,
+          "status": "PASS"
+        },
+        {
+          "actual": {
+            "adjacent_supported": 11,
+            "crossing_wrong": 2,
+            "occluded_decoy_wrong": 1,
+            "wrong_supported": 6
+          },
+          "adjudicated": false,
+          "candidate_threshold": null,
+          "evidence_level": "E3",
+          "id": "B-M6b",
+          "kind": "measurement",
+          "note": "Anonymous supported adjacent links; no persistent tracker labels.",
+          "status": "MEASURED",
+          "unit": null
+        },
+        {
+          "actual": [],
+          "adjudicated": true,
+          "evidence_level": "E0",
+          "expected": [],
+          "id": "B-M7.unavailable_samples",
+          "kind": "exact",
+          "reason": null,
+          "status": "PASS"
+        },
+        {
+          "actual": {
+            "abstained": false,
+            "correct_first_return": 1,
+            "delay_ticks": 0,
+            "episodes": 1,
+            "probe": [
+              4,
+              7
+            ],
+            "wrong_reidentifications": 0
+          },
+          "adjudicated": false,
+          "candidate_threshold": null,
+          "evidence_level": "E3",
+          "id": "B-M8",
+          "kind": "measurement",
+          "note": "First return only; correspondence hypothesis compared with scene identity.",
+          "status": "MEASURED",
+          "unit": null
+        },
+        {
+          "actual": [
+            {
+              "end_tick": 6,
+              "reason": "opaque_cover",
+              "start_tick": 5,
+              "state": "OCCLUDED"
+            },
+            {
+              "end_tick": 9,
+              "reason": "outside_canvas",
+              "start_tick": 8,
+              "state": "OUT_OF_FRAME"
+            },
+            {
+              "end_tick": 10,
+              "reason": "no_frame",
+              "start_tick": 10,
+              "state": "MISSING"
+            }
+          ],
+          "adjudicated": true,
+          "evidence_level": "E0",
+          "expected": [
+            {
+              "end_tick": 6,
+              "reason": "opaque_cover",
+              "start_tick": 5,
+              "state": "OCCLUDED"
+            },
+            {
+              "end_tick": 9,
+              "reason": "outside_canvas",
+              "start_tick": 8,
+              "state": "OUT_OF_FRAME"
+            },
+            {
+              "end_tick": 10,
+              "reason": "no_frame",
+              "start_tick": 10,
+              "state": "MISSING"
+            }
+          ],
+          "id": "B-M9",
+          "kind": "exact",
+          "reason": null,
+          "status": "PASS"
+        }
+      ],
+      "first_blocker": null,
+      "first_failure": null,
+      "status": "MEASURED"
+    }
+  ],
+  "command": "C:\\Users\\85290\\AppData\\Local\\Temp\\svm-b010-37328c9\\tools\\acceptance\\gt_b.py --manifest C:\\Users\\85290\\Desktop\\创新创业项目\\Structured-Vector-Motion\\build\\b010/final/fixtures/b-dev@0.2/manifest.json --require-clean --score-only --input C:\\Users\\85290\\Desktop\\创新创业项目\\Structured-Vector-Motion\\build\\b010/final/run-dev --report C:\\Users\\85290\\Desktop\\创新创业项目\\Structured-Vector-Motion\\build\\b010/final/report-dev.json",
+  "dataset_id": "b-dev@0.2",
+  "domain": "B",
+  "environment": {
+    "executable": "C:\\Users\\85290\\Desktop\\创新创业项目\\Structured-Vector-Motion\\.venv\\Scripts\\python.exe",
+    "platform": "Windows-11-10.0.26200-SP0",
+    "python": "3.12.10",
+    "tool_versions": {
+      "Pillow": "12.3.0",
+      "implementation": "CPython",
+      "jsonschema": "4.26.0",
+      "numpy": "2.5.5",
+      "opencv-python-headless": "4.14.0.94",
+      "python": "3.12.10",
+      "shapely": "2.1.2",
+      "svgpathtools": "1.8.0"
+    }
+  },
+  "first_blocker": null,
+  "first_failure": null,
+  "fixture_manifest_sha256": "sha256:4ba03b8708a0c8c06645c22aa946fe3d8dbfcd0fbfaf4d834a3c27b166ffdcb5",
+  "inputs_digest": "sha256:c4454226edb0b87bc6544208d6c0c681712f30b6daa87eb2ba02fe23a66b355e",
+  "outputs_digest": "sha256:ea40be10b1184639c7d2346fa5b14e80994499f9faf85ab7d52259e7a56c494f",
+  "producer_candidate_sha": "ae076395986706565b55b9372545b9f481af9277",
+  "producer_command": "C:\\Users\\85290\\AppData\\Local\\Temp\\svm-b010-37328c9\\tools\\acceptance\\gt_b.py --manifest C:\\Users\\85290\\Desktop\\创新创业项目\\Structured-Vector-Motion\\build\\b010/final/fixtures/b-dev@0.2/manifest.json --require-clean --produce-only --output C:\\Users\\85290\\Desktop\\创新创业项目\\Structured-Vector-Motion\\build\\b010/final/run-dev",
+  "producer_worktree_dirty": false,
+  "production_manifest_sha256": "sha256:6838c946264ca31cfa479f1a54b042488621a6c2f6dea852dd36ef372eec876e",
+  "production_view_digest": "sha256:8b57313bf106ce8bd07ba42e4ad95f4919d942b72bccda3364f6e97109779287",
+  "profile_id": "b-temporal-recovery@0.2",
+  "schema": "svm-acceptance-run@0.1",
+  "sealed": true,
+  "split": "dev",
+  "thresholds_approved": false,
+  "truth_digest": "sha256:60eca480abc85f4999c1edf55cfa1c4936997d4ff392fa8a342ead2473ea944a",
+  "worktree_dirty": false
+}

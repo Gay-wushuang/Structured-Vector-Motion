@@ -3,8 +3,9 @@ from __future__ import annotations
 import hashlib
 import importlib.metadata
 import xml.etree.ElementTree as ET
+import xml.parsers.expat as expat
 from dataclasses import asdict, dataclass
-from typing import Any
+from typing import Any, NoReturn
 
 from ..artifacts import ArtifactKind, ArtifactResolver, ArtifactSnapshot
 from ..evaluator import canonical_bytes
@@ -146,9 +147,7 @@ class SVGImportAdapter:
 
     @staticmethod
     def _parse_svg(artifact: ArtifactSnapshot) -> ET.Element:
-        upper_prefix = artifact.content[:1024].upper()
-        if b"<!DOCTYPE" in upper_prefix or b"<!ENTITY" in upper_prefix:
-            raise SVGImportError("SVG DTD and entity declarations are not supported")
+        _reject_dtd_and_entities(artifact.content)
         try:
             root = ET.fromstring(artifact.content)
         except ET.ParseError as exc:
@@ -257,6 +256,29 @@ class SVGImportAdapter:
             },
             style={"entity": entity_id, **style},
         )
+
+
+def _reject_dtd_and_entities(content: bytes) -> None:
+    """Detect XML declarations instead of scanning a byte prefix.
+
+    Expat handles byte-order marks and declared encodings, and the handlers fire
+    before an internal subset can be expanded. Literal text in comments or
+    processing instructions is not a declaration and remains accepted.
+    """
+
+    parser = expat.ParserCreate()
+    parser.StartDoctypeDeclHandler = _reject_declaration
+    parser.EntityDeclHandler = _reject_declaration
+    parser.UnparsedEntityDeclHandler = _reject_declaration
+    parser.ExternalEntityRefHandler = _reject_declaration
+    try:
+        parser.Parse(content, True)
+    except expat.ExpatError as exc:
+        raise SVGImportError(f"Invalid SVG XML: {exc}") from exc
+
+
+def _reject_declaration(*_args: object) -> NoReturn:
+    raise SVGImportError("SVG DTD and entity declarations are not supported")
 
 
 def _local_name(tag: str) -> str:
