@@ -57,7 +57,8 @@ State is deliberately excluded from this hash input; see INV-R3-002.
 Matching requires all of:
 
 - `temporal_identity_ids`: non-empty, unique, ordered list of existing identity
-  IDs; no global scan of unlisted identities occurs;
+  IDs; candidate inference does not scan unlisted identities, but acceptance-time
+  uniqueness checks still cover every Document binding;
 - `new_ticks`: non-empty, strictly increasing, unique list of positive integers,
   all strictly greater than the target identity's last observed tick;
 - `bridges`: an object mapping every considered identity ID to its own ordered,
@@ -266,7 +267,8 @@ observation.
     and the R2 reader rejects the R3 matching media.
 16. Observation ID uniqueness is enforced in three sites:
     (a) no `(tick, observation_id)` pair appears more than once across all
-        `temporal_identities[*].bindings`;
+        `temporal_identities[*].bindings`, including identities not listed in
+        `temporal_identity_ids`;
     (b) no bridge chain in any evidence Artifact pairs the same `target_observation_id`
         with two different tick positions, and no source observation ID appears
         as a target observation ID at a different tick within the same chain;
@@ -278,8 +280,10 @@ observation.
     accepted R0 Artifacts and current Document temporal identities. Evidence
     whose candidate content, R0 chain, endpoint observation pair, or source
     Revision does not reproduce exactly rejects atomically with no partial
-    state written; a generic `references.append()` path that skips this
-    verification MUST fail closed even on otherwise valid media.
+    state written; any Change capable of appending references — including generic
+    append and scene-fragment replacement Changes — MUST fail closed for the R3
+    matching media unless it performs this verification. Only the registered
+    matching Change may carry that media into `references`.
 18. State recomputation at acceptance and rebinding (INV-R3-002).
     (a) `candidate_id` input excludes state; a forged candidate_id constructed
         from (content + state) does not match the canonical hash and rejects.
