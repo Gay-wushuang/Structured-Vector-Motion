@@ -1,0 +1,199 @@
+{
+  "defect": {
+    "frames_zero_based": [
+      8,
+      9,
+      10,
+      11,
+      12
+    ],
+    "noise_inclusive_rgb": [
+      -5,
+      5
+    ],
+    "replacement_rgb": [
+      45,
+      26,
+      116
+    ]
+  },
+  "flicker": {
+    "additive_rgb_offset_by_frame": [
+      -8,
+      6,
+      -6,
+      8,
+      0,
+      4,
+      -4,
+      0,
+      -8,
+      6,
+      -6,
+      8,
+      0,
+      4,
+      -4,
+      0,
+      -8,
+      6,
+      -6,
+      8,
+      0,
+      4,
+      -4,
+      0
+    ]
+  },
+  "fps": {
+    "denominator": 1,
+    "numerator": 12
+  },
+  "frame_count": 24,
+  "generator": "svm-c7-controlled-sample@0.1",
+  "ghost": {
+    "lag_frames": 1,
+    "opacity": {
+      "denominator": 5,
+      "numerator": 2
+    },
+    "protection_radius_chebyshev_px": 2
+  },
+  "height": 256,
+  "regions": {
+    "coordinates": "half-open xyxy in source pixels",
+    "defect_xyxy": [
+      122,
+      118,
+      134,
+      130
+    ],
+    "photometric_xyxy": [
+      50,
+      98,
+      92,
+      114
+    ],
+    "roi_xyxy": [
+      20,
+      90,
+      216,
+      180
+    ],
+    "stable_xyxy": [
+      10,
+      10,
+      38,
+      42
+    ]
+  },
+  "rng": "numpy.random.PCG64",
+  "scene": {
+    "edge_band": "one pixel on each side of the target silhouette",
+    "interior": "target silhouette eroded by two pixels",
+    "target_center_xy_by_frame": [
+      [
+        40,
+        128
+      ],
+      [
+        45,
+        128
+      ],
+      [
+        50,
+        129
+      ],
+      [
+        55,
+        129
+      ],
+      [
+        60,
+        130
+      ],
+      [
+        65,
+        130
+      ],
+      [
+        70,
+        130
+      ],
+      [
+        75,
+        130
+      ],
+      [
+        80,
+        129
+      ],
+      [
+        85,
+        129
+      ],
+      [
+        90,
+        128
+      ],
+      [
+        95,
+        128
+      ],
+      [
+        100,
+        128
+      ],
+      [
+        105,
+        128
+      ],
+      [
+        110,
+        129
+      ],
+      [
+        115,
+        129
+      ],
+      [
+        120,
+        130
+      ],
+      [
+        125,
+        130
+      ],
+      [
+        130,
+        130
+      ],
+      [
+        135,
+        130
+      ],
+      [
+        140,
+        129
+      ],
+      [
+        145,
+        129
+      ],
+      [
+        150,
+        128
+      ],
+      [
+        155,
+        128
+      ]
+    ],
+    "target_radii_xy": [
+      14,
+      10
+    ]
+  },
+  "seed": 20261202,
+  "width": 256
+}
