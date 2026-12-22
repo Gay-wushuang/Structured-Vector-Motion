@@ -161,6 +161,19 @@ CAM1–CAM7 PASS，无阻断。121 项专项、28 项补验、7 项 Armor 及两
 本最终记录保留在策划分支。Motion 第一优先级，关键帧移动/删除、连续颜色插值及
 Spec 50 provenance 的公开 Schema 兼容分别后续派工。C R1-002 DRAFT，G1 与 Phase 1 D1 独立验收。
 
+## 发布后实践补验
+
+实践线在 `1603f17087372d363579ef138f370caf22627c91` 的独立 checkout 复跑
+16 项 R10 HTTP、130 项 Studio 回归及真实 Edge 44 项操作、17 对固定 FINAL SVG
+保存重开逐字节一致，均通过。Ruff、Pyright、JS 检查由实践线报告通过。
+经策划核对，该 SHA 的 `svm/`、`editor/` 内容与正式发布完全相同。
+
+追加真实 Edge 使用 Demo 003 的四个派生工作副本，分别移除 position.x、position.y、
+rotation_degrees 和 scale 的一条轨道，再从基础值创建 tick 0、在 tick 12 补键、改 tick 0 值。
+四通道的 12 次显式接受均将播放头移至 tick 72，报告各组完整 Revision 序列，
+只改变目标轨道。独立报告 PASS、零浏览器错误，原 Demo 003 文件 SHA-256 与报告一致。
+报告 SHA-256 为 `7d51a023b438386b6b0dbd733a713d764a2ade84164aab9f6225e2e02c7e6dae`。
+该补验是已发布功能的追加实践证据；正式发布与同候选审查的 SHA 保留原记录。
 ## 本轮流程复盘与下一轮操作
 
 | 分类 | 本轮事实 | 下一轮执行 |
