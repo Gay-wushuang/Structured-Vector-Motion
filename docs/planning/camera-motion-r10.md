@@ -1,6 +1,6 @@
 # SVM R10 · Studio Camera Motion 创作策划
 
-状态：候选 CAM1–CAM7 已通过，发布前复验中。
+状态：RELEASED，CAM1–CAM7 全部通过。
 
 ## 共同基线与 R9 收口
 
@@ -70,7 +70,7 @@
 | 独立测试 | `0a675e42ae6394bfb40009c96845362f635721b5` |
 | 整合候选 | `81232f34263a6450422e8ca9b300e3ae5c2c5290` · [候选四格 CI](https://github.com/Gay-wushuang/Structured-Vector-Motion/actions/runs/50831561946) |
 | 独立审查 | `64a062715cd0af774045a029754a5c6765dc36e4` · [PASS 报告](https://github.com/Gay-wushuang/Structured-Vector-Motion/blob/64a062715cd0af774045a029754a5c6765dc36e4/docs/reviews/r10-camera-motion-81232f3.md) |
-| 上游发布 | 待最终本地复验与 main CI · [最终记录](https://github.com/Gay-wushuang/Structured-Vector-Motion/blob/agent/planning-r10-camera-motion/docs/planning/camera-motion-r10.md) |
+| 上游发布 | `489ef913b286d60b162ee613c1009a7db6f2c7d2` · [发布 CI](https://github.com/Gay-wushuang/Structured-Vector-Motion/actions/runs/51068606303) · PASS |
 
 ## 集成与发布
 
@@ -134,3 +134,39 @@ CAM1–CAM7 PASS，无阻断。121 项专项、28 项补验、7 项 Armor 及两
 与策划签收，确认相较候选仅两份文档差异，执行最终全量、静态、CLI、真实 Edge 复验。
 
 后续发布 SHA、main CI 与流程复盘登记于策划分支的最终记录。
+
+## 上游发布复核 · RELEASED
+
+签收候选 `81232f34263a6450422e8ca9b300e3ae5c2c5290`、独立报告
+`64a062715cd0af774045a029754a5c6765dc36e4` 与策划发布签收
+`a6292e455422a8187af044774191eb852f5e2bbf` 进入干净本地 main。
+重新拉取并核对上游仍为 `c7b765dab74e312d2ca271a5f540283bd409b6fc`。
+最终发布 SHA `489ef913b286d60b162ee613c1009a7db6f2c7d2` 相较签收候选仅有两份文档差异，
+分别为本策划台账及独立审查报告。发布前完成 19 项 CI 工作流检查，全部退出 0，
+包含 643 项全仓 unittest、7 项 Armor、静态检查和 CLI/Golden 冒烟；同一发布 SHA 的
+真实 Edge 44 项操作及 17 对固定取景 FINAL SVG 保存重开逐字节一致，零浏览器错误。
+
+正常非强制直推上游 main，无 PR。推送后确认远端 SHA 一致，干净本地 main 与上游同步。
+[发布四格 Actions](https://github.com/Gay-wushuang/Structured-Vector-Motion/actions/runs/51068606303)
+逐格核对原始日志 `git log -1 --format=%H`，均为最终发布 SHA。
+
+| 平台 | Python | 结果 | 作业 |
+| --- | --- | --- | --- |
+| Ubuntu | 3.11 | 643+7 PASS | [157683066400](https://github.com/Gay-wushuang/Structured-Vector-Motion/actions/runs/51068606303/job/157683066400) |
+| Ubuntu | 3.12 | 643+7 PASS | [157683066558](https://github.com/Gay-wushuang/Structured-Vector-Motion/actions/runs/51068606303/job/157683066558) |
+| Windows | 3.11 | 643+7 PASS | [157683065919](https://github.com/Gay-wushuang/Structured-Vector-Motion/actions/runs/51068606303/job/157683065919) |
+| Windows | 3.12 | 643+7 PASS | [157683066689](https://github.com/Gay-wushuang/Structured-Vector-Motion/actions/runs/51068606303/job/157683066689) |
+
+五线证据及集成分支保留。正式发布完成，R10 CAM1–CAM7 关闭。
+本最终记录保留在策划分支。Motion 第一优先级，关键帧移动/删除、连续颜色插值及
+Spec 50 provenance 的公开 Schema 兼容分别后续派工。C R1-002 DRAFT，G1 与 Phase 1 D1 独立验收。
+
+## 本轮流程复盘与下一轮操作
+
+| 分类 | 本轮事实 | 下一轮执行 |
+| --- | --- | --- |
+| 依赖等待 | 共同基线先整理上一轮的三项补充交付，需等 16 项 HTTP 和真实 Edge 自查。契约确认后实践与 CI 并行。 | 先一次性冻结上游、上一轮归档及共同基线，书面给出实际 SHA；文档与只读预审、夹具准备同步启动。 |
+| CI 等待 | 多个独立分支 push 和基线/文档分支触发 Actions，首候选四格曾有三项排队。功能验收早于矩阵结束。 | 策划分支中间记录先在本地提交，集中到必要的签收/归档节点发布；先启动正式候选四格，同步执行 HTTP、Edge 与独立探针。避免在每个仅文档更新上反复等待完整 CI；CI 配置变更需另行批准。 |
+| 重复劳动 | 实践临时整合、独立 CI、审查及发布前分别回放同一 Camera Edge 夹具。候选审查另增加 DOM 和来源探针。 | 共同 fixture 复用；实践只做快速自测，CI 负责完整脚本，审查独立追加高风险探针并核对候选日志，发布后保持最终 SHA 必需复验。每项结果绑定实际 checkout，严禁以异 SHA 结果代替。 |
+| 返工与准备 | 首候选一次通过，未发生生产返工。文档预审阶段用真实复现裁决空场景内部溢出和 Phase 1 来源旧接口问题，避免后期修复。测试预期红验证在实施前完成。 | 保留先签收契约、先做极值及来源攻击负例，再分发实践和 CI 的顺序。所有生产修复形成新候选并刷新影响门禁。 |
+| 协作中断 | 原会话交接接口失败，改为本轮独立代理；审查等待期间额度限制中断，已保存的报告草案及原始日志在恢复后由原审查线正式签收。独立 CI 本机完整 workflow 当时未留结束摘要，完整候选全量依据为同 SHA 四格 Actions。最终发布本机已完成全部 19 项。 | 各线先落盘原始证据与草案、提交 SHA，再等待外部矩阵；登记交接游标和日志路径，恢复时先核对实际状态，避免重复从头运行或误报本地全量。 |
