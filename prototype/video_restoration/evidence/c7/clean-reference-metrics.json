@@ -1,0 +1,18 @@
+{
+  "defect_rgb_mae_dn": {
+    "after": 0.0,
+    "before": 69.69166666666666
+  },
+  "full_frame_rgb_mae_dn": {
+    "after": 4.449516296386719,
+    "before": 4.53849622938368
+  },
+  "ghost_rgb_mae_dn": {
+    "after": 0.0,
+    "before": 28.288377192982455
+  },
+  "roi_rgb_mae_dn": {
+    "after": 4.312443310657597,
+    "before": 4.643020912068531
+  }
+}

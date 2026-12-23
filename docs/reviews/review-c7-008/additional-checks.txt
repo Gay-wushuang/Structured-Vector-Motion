@@ -1,0 +1,42 @@
+confidence-range
+{"changed_pixels": 13424, "exit_code": 0, "hint_status": "USABLE", "media_status": "SKIPPED", "requested_pixels": 1328, "run_id": "run:2a1d8acba96cc85b4196a773277a3e1b448f7120a9ddfe3c70fee2228fbd6141", "semantic_digest": "sha256:e5d20db6bcfaf858e3bcbc62f38923c94e492ad5aae160b2bfc3aa8716a86379", "source_unchanged": true, "status": "COMPLETE"}
+exit=0 run_manifest=True
+bad-camera-type
+Traceback (most recent call last):
+  File "<frozen runpy>", line 198, in _run_module_as_main
+  File "<frozen runpy>", line 88, in _run_code
+  File "C:\Users\85290\AppData\Local\Temp\svm-review-c7-b0f1b2a8\prototype\video_restoration\c7\__main__.py", line 68, in <module>
+    sys.exit(main())
+             ^^^^^^
+  File "C:\Users\85290\AppData\Local\Temp\svm-review-c7-b0f1b2a8\prototype\video_restoration\c7\__main__.py", line 50, in main
+    result = run_pipeline(
+             ^^^^^^^^^^^^^
+  File "C:\Users\85290\AppData\Local\Temp\svm-review-c7-b0f1b2a8\prototype\video_restoration\c7\pipeline.py", line 526, in run_pipeline
+    hint = load_motion_hint(
+           ^^^^^^^^^^^^^^^^^
+  File "C:\Users\85290\AppData\Local\Temp\svm-review-c7-b0f1b2a8\prototype\video_restoration\c7\hints.py", line 376, in load_motion_hint
+    if camera_motion not in {"STATIC", "TRANSLATED"}:
+       ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+TypeError: unhashable type: 'list'
+exit=1 run_manifest=False
+interval-past-end
+{"changed_pixels": 13424, "exit_code": 0, "hint_status": "USABLE", "media_status": "SKIPPED", "requested_pixels": 1328, "run_id": "run:0b820f156a8e1997d318f9f9b0f21d48a17ad55e4efb76acad34a40140f66af3", "semantic_digest": "sha256:844643a3ddc1e0574c2b637aeac7e8f16158807d0cdeddc4d51342d16869a65b", "source_unchanged": true, "status": "COMPLETE"}
+exit=0 run_manifest=True
+missing-mask
+mask bundle is missing mask-manifest.json
+exit=2 run_manifest=False
+copied-mask: frame 8 defect PNG replaced with frame 7, manifest unchanged
+5933D4C44ED2BC2F431E2698B41923A18D056B24B450540BB109E7592A547060
+sha256:16eae4066e5df1dc5b07f7045157f89f750dd4b6cf02ab4013ac750e5cd784a6
+{"changed_pixels": 13280, "exit_code": 0, "hint_status": "ABSENT", "media_status": "SKIPPED", "requested_pixels": 1184, "run_id": "run:7f0da40e4d6fc205a2b91f77728c7405fde06893d14716b485ad3ca916ab6018", "semantic_digest": "sha256:18d96c9552b96cf59132dc32e14cc26064bfd9d9ad2f871263730c6747c63a0f", "source_unchanged": true, "status": "COMPLETE"}
+exit=0
+24 ticks/s, 12 fps, ticks 0,2,...,46; optional bundle_digest omitted
+{"changed_pixels": 13424, "exit_code": 0, "hint_status": "ABSENT", "media_status": "VERIFIED", "requested_pixels": 1328, "run_id": "run:b4b0fee211d09498be7877c7cb6c99584b049c88a148df20b5c1e26c4e5add41", "semantic_digest": "sha256:5dc692f630ab2342f81a39575479eeca0e720b1fff199d97449305e40ac6be8e", "source_unchanged": true, "status": "COMPLETE"}
+exit=0
+{"frame_index":8,"tick":8,"before":"preview-before-tick-0008.png","after":"preview-after-tick-0008.png","comparison":"preview-comparison-tick-0008.png"}
+{"index":8,"tick":16,"presentation_pts":"2/3"}
+{"fixture": "C:\\Users\\85290\\AppData\\Local\\Temp\\svm-review-c7-b0f1b2a8-data\\fixture-repeat", "clip_id": "c7-controlled"}
+fixture_files= 249 repeat_files= 249 identical= True
+fixture snapshot: initial=249 final=249 mismatched_rows=0
+initial snapshot SHA256=D1486ED5AAF0340C148A12710A283D3B372AA8C57128140A8E7216F6EAD00B3C
+verified export metadata, codec/color, display times and source tick/timebase for 24 files including repeat and alternative timebase.

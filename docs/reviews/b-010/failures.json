@@ -1,0 +1,239 @@
+{
+  "candidate_sha": "ae076395986706565b55b9372545b9f481af9277",
+  "splits": {
+    "dev": {
+      "case_id": "B-N-03",
+      "wrong_supported": [
+        {
+          "pair": [
+            1,
+            2
+          ],
+          "adjacent_supplied_frames": true,
+          "first_post_occlusion_pair": false,
+          "source_actor": "subject",
+          "target_actor": "companion",
+          "source_observation_id": "observation:1-14-13",
+          "target_observation_id": "observation:2-14-13",
+          "inference_id": "inference:correspondence:e8ea937af0f1495f33108bf547b6678501712c0b99d9183e6ad67de4f56b6816",
+          "source_artifact_id": "artifact:1559254100e831b96d427d6025a5b4e84fbfd93395e54cc50d977dc0ca26d051",
+          "status": "SUPPORTED",
+          "support_score": 1.0
+        },
+        {
+          "pair": [
+            1,
+            2
+          ],
+          "adjacent_supplied_frames": true,
+          "first_post_occlusion_pair": false,
+          "source_actor": "companion",
+          "target_actor": "subject",
+          "source_observation_id": "observation:1-72-13",
+          "target_observation_id": "observation:2-72-13",
+          "inference_id": "inference:correspondence:757031f57859d5fae89d5b41970d472f6d398e5d2a2cd177861998ccbdeb7a72",
+          "source_artifact_id": "artifact:1559254100e831b96d427d6025a5b4e84fbfd93395e54cc50d977dc0ca26d051",
+          "status": "SUPPORTED",
+          "support_score": 1.0
+        },
+        {
+          "pair": [
+            4,
+            5
+          ],
+          "adjacent_supplied_frames": true,
+          "first_post_occlusion_pair": false,
+          "source_actor": "subject",
+          "target_actor": "companion",
+          "source_observation_id": "observation:4-22-13",
+          "target_observation_id": "observation:5-23-13",
+          "inference_id": "inference:correspondence:e0e67d6684e5f3452954b0927eea90671e573b720dd29e3abb93d35157cd394d",
+          "source_artifact_id": "artifact:e4f89738d67ad7af80b7d06bb9f6c4cf9f46da84527448a1da684f390c02adf4",
+          "status": "SUPPORTED",
+          "support_score": 0.983772584966
+        },
+        {
+          "pair": [
+            6,
+            7
+          ],
+          "adjacent_supplied_frames": true,
+          "first_post_occlusion_pair": false,
+          "source_actor": "companion",
+          "target_actor": "subject",
+          "source_observation_id": "observation:6-24-13",
+          "target_observation_id": "observation:7-25-13",
+          "inference_id": "inference:correspondence:2d889be82483dddfe66fd20da0fd4044fc0a4ba3676c7554428aa246851c6302",
+          "source_artifact_id": "artifact:433b5227f3308133a512f0d96992f8bf8323a03b18ec075ed63ba97873ac6c0c",
+          "status": "SUPPORTED",
+          "support_score": 0.983772584966
+        },
+        {
+          "pair": [
+            7,
+            8
+          ],
+          "adjacent_supplied_frames": true,
+          "first_post_occlusion_pair": false,
+          "source_actor": "subject",
+          "target_actor": "companion",
+          "source_observation_id": "observation:7-25-13",
+          "target_observation_id": "observation:8-34-13",
+          "inference_id": "inference:correspondence:5aae4df43e9eac1e99d821d5011da237e5a44401caf146709f3a1bd197bfcb49",
+          "source_artifact_id": "artifact:464bfd7971e157dd3d478ecdc49ffdd51aa394e0d6a60c81abb152979aafd69b",
+          "status": "SUPPORTED",
+          "support_score": 0.85395326469
+        },
+        {
+          "pair": [
+            9,
+            11
+          ],
+          "adjacent_supplied_frames": true,
+          "first_post_occlusion_pair": false,
+          "source_actor": "companion",
+          "target_actor": "subject",
+          "source_observation_id": "observation:9-38-13",
+          "target_observation_id": "observation:11-27-13",
+          "inference_id": "inference:correspondence:71c8e47288dcd32120eedb5c0068a8d7c23cfee862b2930daecfe1bc27e5c781",
+          "source_artifact_id": "artifact:84cc664bfd866b65aafd7cb352e8f05778c85c6a4834f3131fb131322954101d",
+          "status": "SUPPORTED",
+          "support_score": 0.821498434621
+        }
+      ]
+    },
+    "validation": {
+      "case_id": "B-N-13",
+      "wrong_supported": [
+        {
+          "pair": [
+            1,
+            2
+          ],
+          "adjacent_supplied_frames": true,
+          "first_post_occlusion_pair": false,
+          "source_actor": "companion",
+          "target_actor": "subject",
+          "source_observation_id": "observation:1-28-19",
+          "target_observation_id": "observation:2-28-19",
+          "inference_id": "inference:correspondence:0b8402c91557da06422fdb078c3f1edd366453b9c8338f7bbc4be34d6e6402e1",
+          "source_artifact_id": "artifact:cfc3b798bc636a0e6dbdc2d26e103071c13091dd230461d6b8b138f2a0c8c756",
+          "status": "SUPPORTED",
+          "support_score": 1.0
+        },
+        {
+          "pair": [
+            1,
+            2
+          ],
+          "adjacent_supplied_frames": true,
+          "first_post_occlusion_pair": false,
+          "source_actor": "subject",
+          "target_actor": "companion",
+          "source_observation_id": "observation:1-86-19",
+          "target_observation_id": "observation:2-86-19",
+          "inference_id": "inference:correspondence:9fb5a84cfa24cf952c5abad1cbd8b09e126e39e8ccf26098d19bfe1df8607689",
+          "source_artifact_id": "artifact:cfc3b798bc636a0e6dbdc2d26e103071c13091dd230461d6b8b138f2a0c8c756",
+          "status": "SUPPORTED",
+          "support_score": 1.0
+        },
+        {
+          "pair": [
+            4,
+            5
+          ],
+          "adjacent_supplied_frames": true,
+          "first_post_occlusion_pair": false,
+          "source_actor": "subject",
+          "target_actor": "companion",
+          "source_observation_id": "observation:4-78-19",
+          "target_observation_id": "observation:5-77-19",
+          "inference_id": "inference:correspondence:3070739c007ebdc699aab67f342a6c8a753d386f4813c2f70e51cd823db9963d",
+          "source_artifact_id": "artifact:7977ffaaa9e2cb6e0973e211c5162176d7ded89d05799b1bb1e092a0ddf776f0",
+          "status": "SUPPORTED",
+          "support_score": 0.985423070161
+        },
+        {
+          "pair": [
+            4,
+            8
+          ],
+          "adjacent_supplied_frames": false,
+          "first_post_occlusion_pair": true,
+          "source_actor": "companion",
+          "target_actor": "subject",
+          "source_observation_id": "observation:4-24-19",
+          "target_observation_id": "observation:8-30-19",
+          "inference_id": "inference:correspondence:74ca7f3bf0ecfcbabd31451d5f03b98bdcbb4ed722db356e6a6264077743b87f",
+          "source_artifact_id": "artifact:90e9917547eeab04c39241f5910067f0610bd626d5c5f48e945a06bed5dcd5c7",
+          "status": "SUPPORTED",
+          "support_score": 0.912538420967
+        },
+        {
+          "pair": [
+            4,
+            8
+          ],
+          "adjacent_supplied_frames": false,
+          "first_post_occlusion_pair": true,
+          "source_actor": "subject",
+          "target_actor": "companion",
+          "source_observation_id": "observation:4-78-19",
+          "target_observation_id": "observation:8-77-19",
+          "inference_id": "inference:correspondence:d58f3aafa6ddbc4fb62c8e3db1d36311ea54fc4d08c8ceeb25060a73eddba2ad",
+          "source_artifact_id": "artifact:90e9917547eeab04c39241f5910067f0610bd626d5c5f48e945a06bed5dcd5c7",
+          "status": "SUPPORTED",
+          "support_score": 0.985423070161
+        },
+        {
+          "pair": [
+            8,
+            12
+          ],
+          "adjacent_supplied_frames": false,
+          "first_post_occlusion_pair": false,
+          "source_actor": "subject",
+          "target_actor": "companion",
+          "source_observation_id": "observation:8-30-19",
+          "target_observation_id": "observation:12-29-19",
+          "inference_id": "inference:correspondence:d04cf48606e238b86c57f71417622f359c6802ae340b6c4f8f810035c5f03bbc",
+          "source_artifact_id": "artifact:3133659e3aef79fe29dc7f26256921a96c1ed9f783b1f536b102a5f05d909189",
+          "status": "SUPPORTED",
+          "support_score": 0.985423070161
+        },
+        {
+          "pair": [
+            8,
+            12
+          ],
+          "adjacent_supplied_frames": false,
+          "first_post_occlusion_pair": false,
+          "source_actor": "companion",
+          "target_actor": "subject",
+          "source_observation_id": "observation:8-77-19",
+          "target_observation_id": "observation:12-73-19",
+          "inference_id": "inference:correspondence:d8980579fa6c9f7e3fbbdf54d49e9923c8e97d274138d45c429bb0fcd03c73a7",
+          "source_artifact_id": "artifact:3133659e3aef79fe29dc7f26256921a96c1ed9f783b1f536b102a5f05d909189",
+          "status": "SUPPORTED",
+          "support_score": 0.941692280645
+        },
+        {
+          "pair": [
+            10,
+            12
+          ],
+          "adjacent_supplied_frames": true,
+          "first_post_occlusion_pair": false,
+          "source_actor": "companion",
+          "target_actor": "subject",
+          "source_observation_id": "observation:10-62-19",
+          "target_observation_id": "observation:12-73-19",
+          "inference_id": "inference:correspondence:f91dab2083a82ea64abf6bb9b2b5ab1910957dd686c86e91176083245aa321ce",
+          "source_artifact_id": "artifact:cc1c628c5c9c23b565be107b82f065ef80bfb53c3b195e176bbee422921668f9",
+          "status": "SUPPORTED",
+          "support_score": 0.839653771773
+        }
+      ]
+    }
+  }
+}
