@@ -6,6 +6,8 @@ compatibility contract. Until the first public format freeze, its schema may
 change while `schema_version` remains `0.1`; every such change must update the
 schema, specification, fixtures, and tests atomically.
 
+[中文团队导航](docs/README.md) · Studio 上手、各领域交付、代码入口与验收边界
+
 ## SVM Studio
 
 Start the editor from this checkout with `python -m svm.studio --open`, or
