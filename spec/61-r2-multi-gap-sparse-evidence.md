@@ -76,7 +76,7 @@ For every gap, the formal R0 inference is reproduced from the recorded
 observation Artifact; only a SUPPORTED candidate connecting that gap's bridge
 endpoints may be promoted. Every other candidate must also reproduce exactly —
 a mismatch rejects. The existing R1 adapter creates/extends the ordinary
-identity. Promotion, all gap records, and policy attachment commit atomically
+identity. Promotion, per-gap R0/inference record, and policy attachment commit atomically
 through registered Changes (INV-TXN-001). If any gap is UNCERTAIN or REJECTED,
 the entire promotion rejects; no partial multi-gap identity exists. Missing
 first/last observations, a merged gap longer than `N`, `|M| > N`, a duplicate
@@ -282,11 +282,11 @@ test assertion.
     produces byte-identical Artifacts.
 11. A Camera chain missing any schedule tick, or a Camera chain whose tick set
     differs from the schedule, rejects before any span is built.
-12. No observation, binding, keyframe, or lineage exists at any missing tick;
-    the rendered missing-tick pose is runtime interpolation only.
-13. Authored Group Tracks have keyframes only at observed ticks; Camera Tracks
+12. No observation, binding, keyframe, or lineage exists at any missing tick.
+13. The rendered missing-tick pose is runtime interpolation only.
+14. Authored Group Tracks have keyframes only at observed ticks; Camera Tracks
     still have keyframes at every schedule tick from the full consensus.
-14. The S10D suite (`tests/test_sparse_observation_recovery.py`) passes
+15. The S10D suite (`tests/test_sparse_observation_recovery.py`) passes
     unchanged, and v0.1 policy media is rejected by the R2 reader and vice
     versa.
 

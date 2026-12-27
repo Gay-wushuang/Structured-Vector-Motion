@@ -71,6 +71,7 @@ def validate_policy_definitions(document: dict[str, Any]) -> None:
                     "import_scene",
                     "reconcile_scene",
                     "attach_analysis",
+                    "attach_reappearance_rebinding",
                     "promote_components",
                     "set_keyframe_value",
                     "create_track",

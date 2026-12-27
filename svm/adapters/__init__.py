@@ -49,6 +49,11 @@ from .pop_group_candidates import POPGroupCandidateAdapter, POPGroupCandidateErr
 from .pop_group_promotion import POPGroupPromotionAdapter, POPGroupPromotionError
 from .pop_output import POPOutputAdapter, POPOutputError, POPTokenExporter
 from .pop_structure import POPStructureAdapter, POPStructureError
+from .reappearance_rebinding import (
+    ReappearanceRebindingAdapter,
+    ReappearanceRebindingError,
+    ReappearanceRebindingPromotionAdapter,
+)
 from .sparse_camera_compensation import SparseCameraCompensatedMotionAdapter
 from .sparse_observation import SparseTemporalIdentityPromotionAdapter
 from .svg_geometry_observations import (
@@ -121,6 +126,9 @@ __all__ = [
     "POPGroupCandidateError",
     "POPGroupPromotionAdapter",
     "POPGroupPromotionError",
+    "ReappearanceRebindingAdapter",
+    "ReappearanceRebindingError",
+    "ReappearanceRebindingPromotionAdapter",
     "SVGImportAdapter",
     "SVGImportError",
     "SVGGeometryObservationAdapter",
