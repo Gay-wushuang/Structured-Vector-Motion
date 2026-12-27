@@ -1,0 +1,179 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="dark">
+  <title>SVM · 矢量工作台</title>
+  <link rel="stylesheet" href="/style.css">
+  <script defer src="/app.js"></script>
+</head>
+<body>
+<svg class="symbols" aria-hidden="true" xmlns="http://www.w3.org/2000/svg">
+  <symbol id="ico-undo" viewBox="0 0 24 24"><path d="m9 4-6 6 6 6M3 10h11q7 0 7 9"/></symbol>
+  <symbol id="ico-redo" viewBox="0 0 24 24"><path d="m15 4 6 6-6 6m6-6H10q-7 0-7 9"/></symbol>
+  <symbol id="ico-down" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></symbol>
+  <symbol id="ico-out" viewBox="0 0 24 24"><path d="M12 15V3m-5 5 5-5 5 5M4 14v6h16v-6"/></symbol>
+  <symbol id="ico-log" viewBox="0 0 24 24"><path d="M5 3h10l4 4v14H5ZM14 3v6h5M8 12h8m-8 4h6"/></symbol>
+  <symbol id="ico-expand" viewBox="0 0 24 24"><path d="M4 9V4h5m6 0h5v5m0 6v5h-5m-6 0H4v-5"/></symbol>
+  <symbol id="ico-eye" viewBox="0 0 24 24"><path d="M2 12Q12-2 22 12 12 26 2 12Z"/><circle cx="12" cy="12" r="3"/></symbol>
+  <symbol id="ico-hide" viewBox="0 0 24 24"><path d="M3 3 21 21M9 6q7-2 13 6l-3 3M5 9l-3 3q6 8 13 6M10 10a3 3 0 0 0 4 4"/></symbol>
+  <symbol id="ico-stack" viewBox="0 0 24 24"><path d="M2 7 12 2l10 5-10 5ZM2 12l10 5 10-5M2 17l10 5 10-5"/></symbol>
+  <symbol id="ico-restore" viewBox="0 0 24 24"><path d="M4 9a8.5 8.5 0 1 1 1.5 8M4 4v5h5"/></symbol>
+  <symbol id="ico-prev" viewBox="0 0 24 24"><path d="M5 5v14m14 0L9 12l10-7Z"/></symbol>
+  <symbol id="ico-next" viewBox="0 0 24 24"><path d="M19 5v14M5 5l10 7-10 7Z"/></symbol>
+  <symbol id="ico-left" viewBox="0 0 24 24"><path d="m15 5-7 7 7 7"/></symbol>
+  <symbol id="ico-right" viewBox="0 0 24 24"><path d="m9 5 7 7-7 7"/></symbol>
+  <symbol id="ico-play" viewBox="0 0 24 24"><path d="M7 4v16l13-8Z" fill="currentColor"/></symbol>
+  <symbol id="ico-pause" viewBox="0 0 24 24"><path d="M8 5v14m8-14v14" stroke-width="4"/></symbol>
+  <symbol id="ico-sound" viewBox="0 0 24 24"><path d="M3 9h4l5-5v16l-5-5H3ZM16 8q4 4 0 8m3-11q7 7 0 14"/></symbol>
+  <symbol id="ico-mute" viewBox="0 0 24 24"><path d="M3 9h4l5-5v16l-5-5H3Zm13 0 6 6m-6 0 6-6"/></symbol>
+  <symbol id="ico-fit" viewBox="0 0 24 24"><path d="M3 5h18v14H3ZM9 12h6m-3-3v6"/></symbol>
+  <symbol id="ico-plus" viewBox="0 0 24 24"><path d="M5 12h14M12 5v14"/></symbol>
+  <symbol id="ico-minus" viewBox="0 0 24 24"><path d="M5 12h14"/></symbol>
+</svg>
+<header>
+  <div class="brand" aria-label="SVM 矢量工作台">
+    <svg viewBox="0 0 36 36" fill="currentColor"><path d="M3 12 19 3l14 7-6 3.5-8-4-7 3.8 16 8.1-15 9L3 25l6-3.3 4 2.1 4-2.3-14-7Z"/><path opacity=".55" d="m15 14 6-3.3 12 6v6L19 31l-5-2.5L27 21Z"/></svg>SVM
+  </div>
+  <div class="identity"><h1 id="title">矢量工作台</h1><span id="metadata" class="mono"></span></div>
+  <div class="head-tools">
+    <span class="local"><i></i>本机工程</span>
+    <button id="undo" class="icon" title="撤销 Ctrl+Z" aria-label="撤销" disabled><svg><use href="#ico-undo"/></svg></button>
+    <button id="redo" class="icon" title="重做 Ctrl+Shift+Z" aria-label="重做" disabled><svg><use href="#ico-redo"/></svg></button>
+    <details id="logMenu">
+      <summary><svg><use href="#ico-log"/></svg>编辑记录<b id="editCount">0</b></summary>
+      <div class="menu">
+        <button id="save">保存记录 <small>JSON</small></button>
+        <button id="open">导入记录…</button>
+        <hr><button id="clear">清除全部编辑</button>
+      </div>
+    </details>
+    <input type="file" id="file" accept=".json,application/json" hidden>
+    <details id="exportMenu">
+      <summary class="accent"><svg><use href="#ico-out"/></svg>导出<svg class="mini"><use href="#ico-down"/></svg></summary>
+      <div class="menu">
+        <button id="exportFrame">导出当前矢量帧 <small>SVG</small></button>
+        <button id="composite" hidden>原片上衣换色 <small>MP4</small></button>
+        <button id="render">重渲染整片 <small>MP4</small></button>
+        <hr><span>初始工程 · 不含本次编辑</span>
+        <a href="/project.zip" download>下载逐帧工程 <small>ZIP</small></a>
+        <a href="/svg.zip" download>下载全部 SVG 帧 <small>ZIP</small></a>
+        <a href="/vector.mp4" download>下载矢量视频 <small>MP4</small></a>
+        <a href="/comparison.mp4" download>下载并排对照 <small>MP4</small></a>
+        <span>请保存编辑记录或重渲染整片<br>以保留改动。</span>
+      </div>
+    </details>
+  </div>
+</header>
+<main id="workspace" inert>
+  <section class="monitor">
+    <div class="toolbar">
+      <span class="muted" id="shotName">镜头</span>
+      <div class="seg" id="views" aria-label="画面模式">
+        <button data-mode="original">原片</button><button data-mode="both" aria-pressed="true">并排对照</button><button data-mode="vector">矢量</button>
+      </div>
+      <div class="tool-end">
+        <select aria-label="画面缩放" id="zoom"><option value="1">适合</option><option value="1.5">150%</option><option value="2">200%</option><option value="3">300%</option></select>
+        <button id="fullscreen" class="icon" aria-label="全屏工作台" title="全屏工作台"><svg><use href="#ico-expand"/></svg></button>
+      </div>
+    </div>
+    <div id="viewport">
+      <div id="stages" data-mode="both">
+        <figure id="left"><figcaption>原片 <small id="sourceSize"></small></figcaption>
+          <div class="picture"><video id="source" preload="metadata" playsinline muted></video></div>
+        </figure>
+        <figure id="right"><figcaption><span><i></i>矢量</span><small id="format">SVG</small></figcaption>
+          <div class="picture checkers">
+            <video id="vector" preload="auto" playsinline muted hidden></video>
+            <div id="drawing" aria-label="矢量画面，点选或拖动图层"></div>
+            <span id="loading">正在载入矢量帧…</span>
+          </div>
+        </figure>
+      </div>
+    </div>
+    <div class="transport">
+      <div class="time mono"><output id="now">00:00.000</output><span id="total"></span></div>
+      <div class="buttons">
+        <button class="icon" id="prevShot" title="上一镜头 Shift+←" aria-label="上一镜头"><svg><use href="#ico-prev"/></svg></button>
+        <button class="icon" id="prev" title="上一帧 ←" aria-label="上一帧"><svg><use href="#ico-left"/></svg></button>
+        <button id="play" class="icon" title="播放或暂停 空格" aria-label="播放"><svg><use href="#ico-play"/></svg></button>
+        <button class="icon" id="next" title="下一帧 →" aria-label="下一帧"><svg><use href="#ico-right"/></svg></button>
+        <button class="icon" id="nextShot" title="下一镜头 Shift+→" aria-label="下一镜头"><svg><use href="#ico-next"/></svg></button>
+      </div>
+      <div class="tool-end">
+        <select id="speed" aria-label="播放速度"><option value=".25">0.25×</option><option value=".5">0.5×</option><option value="1" selected>1×</option><option value="1.5">1.5×</option><option value="2">2×</option></select>
+        <button id="sound" class="icon" title="切换声音" aria-label="切换声音"><svg><use href="#ico-mute"/></svg></button>
+      </div>
+    </div>
+  </section>
+  <aside>
+    <div class="panel-title">
+      <svg><use href="#ico-stack"/></svg><h2>图层</h2><b id="count">0</b>
+      <button id="solo" aria-pressed="false" title="仅在工作台预览选中的图层">单层查看</button>
+    </div>
+    <div id="layers"></div>
+    <section id="inspector">
+      <div class="panel-title">
+        <h2 id="selected">图层属性</h2><button id="reset" title="在选择范围内恢复该分类的原始参数"><svg><use href="#ico-restore"/></svg>重置</button>
+      </div>
+      <div class="row"><span>位置</span>
+        <label class="field">X<input type="number" id="x" step="1" aria-label="水平位移"></label>
+        <label class="field">Y<input type="number" id="y" step="1" aria-label="垂直位移"></label>
+      </div>
+      <div class="row"><label for="alpha">不透明度</label><input type="range" id="alpha" min="0" max="100" step="1">
+        <label class="field"><input id="percent" type="number" min="0" max="100" aria-label="不透明度百分比">%</label>
+      </div>
+      <div class="row"><label for="paint">填色</label>
+        <select id="paint" aria-label="选择要改色的路径"></select>
+        <label class="swatch"><input type="color" id="color" aria-label="设置填色"></label>
+        <button id="restoreColor">原色</button>
+      </div>
+      <div id="fabricTools" hidden>
+        <button id="tryShirt">一键试色 · 青绿</button>
+        <button id="nextLook" title="跳至下一段可见上衣的中间帧">下一段 →</button>
+      </div>
+      <p id="colorNote" class="note"></p>
+      <div id="rangeHead"><strong>应用范围</strong><span id="rangeLabel" class="mono"></span></div>
+      <div class="seg" id="scopes">
+        <button data-scope="frame" aria-pressed="true">当前帧</button>
+        <button data-scope="track" id="follow" hidden>跟随对象</button>
+        <button data-scope="shot">本镜头</button><button data-scope="custom">自定义</button>
+      </div>
+      <div id="bounds" hidden><label>从<input id="from" type="number" min="1"></label><label>至<input id="until" type="number" min="1"></label></div>
+      <details id="linkRuns" hidden>
+        <summary>跨段跟随 <small>手动确认同一对象</small></summary>
+        <div id="otherRuns"></div>
+        <p class="note">同类候选可能是不同物体。勾选只改变下一次编辑范围，段间缺失帧不修改。</p>
+      </details>
+      <div class="scopeActions"><button id="runTrack" hidden>预览整段</button><button id="apply" hidden>应用当前图层参数到所选范围</button></div>
+      <p class="note" id="scopeNote"></p>
+      <p class="note" id="completion" hidden></p>
+    </section>
+  </aside>
+  <section class="timeline">
+    <div class="line-head">
+      <h2>时间轴</h2>
+      <select id="shot" aria-label="跳转镜头"></select>
+      <label class="frameNo">帧<input id="position" type="number" min="1" class="mono" aria-label="跳转到帧"><span class="mono" id="frames"></span></label>
+      <div class="tool-end"><span id="hint">空格播放 · ← → 逐帧</span>
+        <button class="icon" id="less" title="缩小时间轴" aria-label="缩小时间轴"><svg><use href="#ico-minus"/></svg></button>
+        <input type="range" id="scale" value="1" min="1" max="16" step="1" aria-label="时间轴缩放">
+        <button class="icon" id="more" title="放大时间轴" aria-label="放大时间轴"><svg><use href="#ico-plus"/></svg></button>
+      </div>
+    </div>
+    <div class="tracks">
+      <div class="laneNames"><span>镜头</span><span>编辑</span></div>
+      <div id="strip">
+        <div id="ruler" tabindex="0" role="slider" aria-label="播放头" aria-valuemin="1">
+          <div id="ticks"></div><canvas id="film"></canvas><div id="shots"></div><div id="markers"></div>
+          <div id="needle"></div>
+        </div>
+      </div>
+    </div>
+  </section>
+</main>
+<div id="job" role="status" hidden><span id="jobText"></span><progress id="progress" max="1"></progress><a id="download" download hidden>下载视频</a><button id="dismiss" hidden>关闭</button></div>
+<div id="status" role="status">正在打开本机矢量工程…</div>
+</body>
+</html>
