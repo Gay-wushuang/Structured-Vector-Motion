@@ -11,6 +11,8 @@
 | [自动结构检查](INSPECT.md) | [疑点检测](auto_anomaly.py)、[短时复核](inspect_video.py)。检查修补前后差异和拒识位置。 |
 | [跨帧跟随与长时记忆](TRACKS.md) | [部件观测](part_follow.py)、[结构参考](structure_memory.py)、[持续异常检查](memory_scan.py)。检查早晚参考和疑似遮挡。 |
 
+[共享几何与人物运动研究进度](SEMANTIC_MOTION_PROGRESS.md)记录了两份样片的本地验证结果和待解决问题。本次记录不含原型代码或素材。
+
 通用流程不依赖私有样片。手工引导的[插画稳定实验](INK.md)与[上衣换色预设](REEL.md#样片上衣换色)仅供持有对应素材与独立审核记录的协作者复现。不要把原片、预设、权重或生成的工程加入 Git。
 
 ## 运行
