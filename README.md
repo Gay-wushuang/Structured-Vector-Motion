@@ -8,6 +8,13 @@ schema, specification, fixtures, and tests atomically.
 
 [中文团队导航](docs/README.md) · Studio 上手、各领域交付、代码入口与验收边界
 
+| 想做什么 | 入口 | 保存的结果 |
+| --- | --- | --- |
+| 编辑正式工程 | [SVM Studio](#svm-studio) · [start-studio.cmd](start-studio.cmd) | 已接受的 `.svm.json`、当前帧 SVG |
+| 从短片提取图层 | [自动分层研究预览](research/auto-layers/README.md) · [start-auto-layers.cmd](start-auto-layers.cmd) | 1–24 帧候选，明确接受后可建立独立 Studio 工程 |
+| 逐帧编辑整条短片 | [全片矢量工作台](research/auto-layers/REEL.md) · [start-vector-reel.cmd](start-vector-reel.cmd) | 独立研究工程、编辑记录、视频与对照 |
+| 排查遮挡与持续形变 | [自动检查](research/auto-layers/INSPECT.md) · [跨帧部件与结构记忆](research/auto-layers/TRACKS.md) | 局部观测、候选视频与复核页面，不写入 Revision |
+
 ## SVM Studio
 
 Start the editor from this checkout with `python -m svm.studio --open`, or

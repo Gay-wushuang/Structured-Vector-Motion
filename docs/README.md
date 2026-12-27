@@ -21,6 +21,16 @@
 | 编辑外观和镜头 | 普通工程支持[数值透明度](technical/style-opacity-authoring-r8.md)和[保持式填色](technical/style-fill-authoring-r9.md)。用 [Demo 003](../demo/003-camera-punch/scene.svm.json) 试[相机轨道](technical/camera-motion-authoring-r10.md)。视频示例的来源相机轨道受保护。 |
 | 看修复效果 | 打开 [C 原型左右对照视频](../prototype/video_restoration/evidence/r1-002/comparison.mp4) 和[运行清单](../prototype/video_restoration/evidence/r1-002/run-manifest.json)。这是独立原型的受控样本，Studio 的 SVG 导出只输出单帧。 |
 
+## 在本机试用视频研究工具
+
+| 目标 | 使用方法 | 交接边界 |
+| --- | --- | --- |
+| 导入短片，选层编辑 | 打开[自动分层](../research/auto-layers/README.md)，先用内置示例预览，再导入本地片段 | 分析不创建 Revision。只有显式接受才通过 ProposalAcceptor 建立独立工程。 |
+| 逐帧检查或跨段改色 | 将 H.264 MP4 拖到 [start-vector-reel.cmd](../start-vector-reel.cmd)，按[操作说明](../research/auto-layers/REEL.md)检查命中帧和编辑范围 | 逐帧矢量序列使用独立工程格式。手动跨段选择不授予正式身份。 |
+| 检查可疑变形 | 从[自动检查](../research/auto-layers/INSPECT.md)开始。持续数十帧的问题可试[结构记忆](../research/auto-layers/TRACKS.md)，在输出目录打开 `index.html` | 仅输出像素候选与诊断记录。疑似遮挡需人工复核，结果不进入正式工程。 |
+
+三项通用入口均可在没有私有预设或模型权重的环境中运行。素材和生成的工程留在本机。专项测试命令见[复现说明](../research/auto-layers/README.md#命令行复现)。
+
 ## 三个领域如何协作
 
 以盔甲短片为例，目标是让创作者选中一块甲片，确认它在不同帧中的位置，在时间轴改一次运动或外观，检查受影响的帧，再按授权修复局部画面。现有[盔甲验证](../research/studio-motion-reconstruction/README.md#on-device-armor-sample-validation)只验证限定片段的单块甲片平移。[Phase 1 演示](../examples/039-controlled-video-editable-svm/README.md)使用受控源。普通 MP4 自动拆层、跨遮挡持续追踪和修复导出尚未联通。
