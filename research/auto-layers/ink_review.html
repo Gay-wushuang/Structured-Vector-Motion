@@ -1,0 +1,119 @@
+<!doctype html>
+<html lang="zh-CN">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>插画样片 · SVM 画面对照</title>
+<style>
+*{box-sizing:border-box}body{background:#111116;color:#f4f1f1;margin:0;font:14px/1.5 "Segoe UI","Microsoft YaHei",sans-serif;color-scheme:dark}
+main{width:min(1380px,97vw);margin:auto;padding:14px 8px}
+header,.tools,nav,footer,.playbar,.switch{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+header{margin-bottom:12px;justify-content:space-between}
+h1{font-size:20px;display:flex;align-items:center;gap:14px;margin:0}
+h1 span{color:#ff8e88;letter-spacing:2px;font:700 13px Consolas,monospace;border-right:1px solid #3a353f;padding-right:14px}
+small,footer,.meta{color:#b8b0bb;font-size:12px}
+button,a,select{color:#dfdbe5;font:inherit;cursor:pointer;border:1px solid #423e4c;background:#211f29;padding:6px 12px;border-radius:7px;text-decoration:none}
+button:hover,a:hover,select:hover{background:#403642}button[aria-pressed=true],#play{color:#21161a;background:#ffaca6;border-color:transparent;font-weight:600}
+#display{max-width:100%;width:min(100%,calc((100dvh - 232px)*16 / 9));margin:auto;position:relative;touch-action:none;cursor:ew-resize;min-width:min(620px,100%);overflow:hidden;border-radius:9px;box-shadow:0 0 0 1px #45404d}
+canvas{display:block;width:100%;aspect-ratio:16/9}
+.tag{position:absolute;left:12px;top:12px;padding:4px 9px;border:1px solid #ffffff37;border-radius:6px;background:#100d15ce;font-size:12px;pointer-events:none}
+#right{left:auto;right:12px;color:#ffc3c1}
+#divider{position:absolute;top:0;bottom:0;left:50%;width:2px;background:#fff8f0;box-shadow:0 0 10px #21141e;pointer-events:none}
+#divider b{position:absolute;top:48%;left:-17px;text-align:center;width:36px;padding:5px 0;border-radius:12px;background:#fff8f0;color:#261821;letter-spacing:3px}
+.playbar{padding:14px 0 10px;flex-wrap:nowrap}
+input{accent-color:#ffaaa5;min-width:40px;flex:1;cursor:pointer}
+#time{font:13px Consolas,monospace;white-space:nowrap}
+.tools{justify-content:space-between;border-top:1px solid #37313c;padding-top:10px}
+nav{gap:6px}footer{margin-top:10px;justify-content:space-between}
+#note{color:#e0d4d9}#save{color:#ffb1aa;background:none}
+@media(max-width:900px){main{padding:9px 4px}.tools{gap:8px}.playbar{flex-wrap:wrap}.playbar input{order:-1;flex-basis:100%}button,a,select{font-size:12px;padding:6px 8px}.meta{display:none}.tag{font-size:10px}}
+</style>
+<main>
+<header><h1><span>SVM / 画面对照</span>插画样片 <small>研究预览</small></h1>
+<nav id="versions" aria-label="处理版本">
+<button data-v="1">轻降噪</button><button data-v="2" aria-pressed="true">轮廓稳定</button><button data-v="3">发梢分离</button>
+<a id="save" download href="candidate.mp4">下载此版 MP4 ↓</a>
+</nav></header>
+<video id="video" muted playsinline preload="auto" src="sync.mp4" hidden></video>
+<div id="display" tabindex="0" role="slider" aria-label="移动对照分界" aria-valuemin="0" aria-valuemax="100" aria-valuenow="50">
+<canvas width="1280" height="720" id="screen"></canvas>
+<div id="divider"><b>‹ ›</b></div><span class="tag">原片 · 同编码对照</span><span class="tag" id="right">轮廓稳定</span>
+</div>
+<div class="playbar">
+<button id="play">播放</button><button id="back" title="上一帧">‹</button><button id="next" title="下一帧">›</button>
+<output id="time">0.000 s / 001</output><input type="range" id="seek" aria-label="帧号" min="1" max="145" value="1">
+<select id="speed" aria-label="速度"><option value="1">原速</option><option value=".5">0.5 ×</option><option value=".25">0.25 ×</option></select>
+<button id="sound">静音</button></div>
+<div class="tools">
+<nav id="focus" aria-label="查看区域">
+<button data-z="0" aria-pressed="true">全画面</button><button data-z="1">鹰形肩甲</button><button data-z="2">盾牌裂纹</button>
+<button data-z="3">晶体发光</button><button data-z="4">发梢接触 ①</button><button data-z="5">发梢接触 ②</button></nav>
+<nav id="split" aria-label="查看一侧"><button data-s="1">看原片</button><button data-s=".5" aria-pressed="true">拖动对照</button><button data-s="0">看结果</button></nav></div>
+<footer><span id="note">保留原始遮挡。拖动画面分界线，空格播放，方向键逐帧。</span><span class="meta">1280 × 720　/　24 fps　/　145 帧</span></footer>
+</main>
+<script>
+"use strict";
+const $=id=>document.getElementById(id), video=$("video"), ctx=$("screen").getContext("2d");
+const crops=[[0,0,1280,720,0],[835,238,416,234,70],[5,303,416,234,38],[347,70,480,270,48],[342,168,128,72,7],[352,162,128,72,81]];
+let view=0,variant=2,ratio=.5,last=0;
+function paint(t=video.currentTime){
+ if(video.readyState<2)return;
+ const [x,y,w,h]=crops[view],offset=Math.round(1280*ratio);
+ ctx.drawImage(video,x,y,w,h,0,0,1280,720);
+ if(offset<1280){
+  ctx.save();ctx.beginPath();ctx.rect(offset,0,1280-offset,720);ctx.clip();
+  ctx.drawImage(video,x+1280*(variant%2),y+720*Math.floor(variant/2),w,h,0,0,1280,720);
+  ctx.restore();
+ }
+ last=Math.min(144,Math.floor(t*24+.00001));
+ $("time").textContent=(last/24).toFixed(3)+" s / "+String(last+1).padStart(3,"0");
+ $("seek").value=last+1;
+}
+function move(r){
+ ratio=Math.min(1,Math.max(0,r));
+ $("divider").style.left=(ratio*100)+"%";
+ $("display").setAttribute("aria-valuenow",Math.round(ratio*100));
+ $("right").hidden=ratio>.9;document.querySelector(".tag").hidden=ratio<.1;
+ for(const b of $("split").children)b.setAttribute("aria-pressed",Number(b.dataset.s)===ratio);
+ paint();
+}
+function seek(i){video.pause();video.currentTime=(Math.min(144,Math.max(0,i))+.15)/24}
+function play(){if(video.paused){if(video.ended)video.currentTime=0;video.play().catch(()=>{$("note").textContent="无法播放，请使用目录中的 MP4。";});}else video.pause()}
+function selectVersion(n){
+ variant=n;
+ for(const b of $("versions").querySelectorAll("button")){
+  const active=Number(b.dataset.v)===variant;b.setAttribute("aria-pressed",active);
+  if(active)$("right").textContent=b.textContent;
+ }
+ $("save").href=["","temporal.mp4","candidate.mp4","separate.mp4"][variant];
+ $("note").textContent=["","仅做运动补偿降噪。拖动分界线看细节。","保留原始遮挡。拖动分界线对照，空格播放，方向键逐帧。","可选的局部断线处理。发梢与荆棘的相接也可能是自然遮挡。"][variant];
+ paint();
+}
+for(const b of $("versions").querySelectorAll("button"))b.onclick=()=>selectVersion(Number(b.dataset.v));
+for(const b of $("focus").children)b.onclick=()=>{
+ view=Number(b.dataset.z);
+ for(const e of $("focus").children)e.setAttribute("aria-pressed",e===b);
+ if(view>=4)selectVersion(3);
+ move(view>=4?0:.5);seek(crops[view][4]);
+};
+for(const b of $("split").children)b.onclick=()=>move(Number(b.dataset.s));
+const drag=e=>{const box=$("display").getBoundingClientRect();move((e.clientX-box.left)/box.width)};
+$("display").onpointerdown=e=>{$("display").setPointerCapture(e.pointerId);drag(e)};
+$("display").onpointermove=e=>{if($("display").hasPointerCapture(e.pointerId))drag(e)};
+$("play").onclick=play;$("back").onclick=()=>seek(last-1);$("next").onclick=()=>seek(last+1);
+$("speed").onchange=()=>video.playbackRate=Number($("speed").value);
+$("sound").onclick=()=>{video.muted=!video.muted;$("sound").textContent=video.muted?"静音":"有声"};
+$("seek").oninput=()=>seek(Number($("seek").value)-1);
+video.onpause=()=>{$("play").textContent="播放";paint()};
+video.onplay=()=>{$("play").textContent="暂停"};
+video.onloadeddata=video.onseeked=()=>paint();
+video.onerror=()=>{$("note").textContent="无法载入对照，请确认 sync.mp4 位于本页同一目录。"};
+function tick(_,info){paint(info.mediaTime);video.requestVideoFrameCallback(tick)}
+if(video.requestVideoFrameCallback)video.requestVideoFrameCallback(tick);else video.ontimeupdate=()=>paint();
+document.onkeydown=e=>{
+ if(e.target.matches("select,input"))return;
+ if(e.key==="ArrowLeft"||e.key==="ArrowRight"){e.preventDefault();seek(last+(e.key==="ArrowLeft"?-1:1))}
+ if(e.code==="Space"){e.preventDefault();play()}
+};
+paint();
+</script>
+</html>
