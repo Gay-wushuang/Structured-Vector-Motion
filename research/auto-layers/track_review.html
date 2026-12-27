@@ -1,0 +1,563 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>SVM · 跨帧结构检查</title>
+<style>
+:root {
+  color-scheme: dark;
+  --bg: #101114; --panel: #18191e; --well: #212329; --line: #303239;
+  --text: #f1f1f4; --muted: #aaacb9; --accent: #ffb098;
+  --repair: #67dfbd; --review: #f6c469; --keep: #8bbaff;
+  --side: clamp(330px, 27vw, 390px); --gap: 18px;
+}
+* {box-sizing: border-box}
+body {margin: 0; background: var(--bg); color: var(--text); font: 14px/1.45 "Segoe UI","Microsoft YaHei UI",sans-serif}
+[hidden] {display: none!important}
+button, select, a {font: inherit; color: inherit; cursor: pointer; border: none; text-decoration: none;
+  background: transparent; border-radius: 6px; padding: 7px 10px; white-space: nowrap}
+button:hover:not(:disabled), a:hover, select:hover {color: #fff; background-color: #34353d}
+button:disabled {opacity: .38; cursor: default}
+button:focus-visible, a:focus-visible, select:focus-visible, [tabindex]:focus-visible {outline: 2px solid var(--accent); outline-offset: -2px}
+select, option {background: var(--well); color: #d8d9e2}
+svg {display: block; width: 17px; height: 17px; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round}
+header, .row, nav, .center, .transport, .title, .pager, .quick, .filters, .sources {display: flex; align-items: center; gap: 8px}
+header, .row, .title, .filters, .pager {justify-content: space-between}
+.center {justify-content: center}
+.mono, output {font: 13px/1.5 Consolas, "SFMono-Regular", monospace; font-variant-numeric: tabular-nums}
+.muted, footer, .meta {color: var(--muted); font-size: 12px}
+main {width: min(1760px, 96vw, calc(max(392px, 100dvh - 276px) * 16 / 9 + var(--side) + var(--gap))); margin: 0 auto}
+header {height: 54px; gap: 18px}
+h1 {font-size: 17px; letter-spacing: .04em; font-weight: 600; margin: 0; display:flex; align-items: center; gap: 11px}
+.brand {display: flex; gap: 5px; align-items: center; color: var(--accent); letter-spacing: .1em;
+  font: 700 15px/1 Consolas, monospace; border-right: 1px solid #424149; padding-right: 14px}
+.brand svg {height: 24px; width: 24px}
+header small {font-size: 12px; color: var(--muted); font-weight: 400; letter-spacing: 0}
+header a {display: flex; align-items: center; gap: 7px; color: var(--accent); border: 1px solid #6a4840;
+  font-size: 13px; padding: 6px 11px}
+.meta {margin-left: auto}
+.workspace {display: grid; grid-template-columns: minmax(0,1fr) var(--side); gap: var(--gap)}
+.viewer {min-width: 0}
+.toolbar {margin: 0 0 10px; flex-wrap: wrap; gap: 6px; min-height: 36px}
+nav {gap: 2px; background: var(--panel); padding: 3px; border-radius: 8px}
+nav button {padding: 6px 12px; font-size: 13px; color: #c3c5cf}
+nav button[aria-pressed=true] {background: #353740; color: white}
+#layers button[aria-pressed=true], #play {background: var(--accent); color: #261812; font-weight: 600}
+#layers button[aria-pressed=true]:hover, #play:hover {background: #ffccb8; color: #261812}
+#stage {position: relative; overflow: hidden; cursor: ew-resize; touch-action: none; background: #090a0c;
+  border-radius: 9px; box-shadow: 0 0 0 1px #ffffff18}
+#screen {display: block; width: 100%; height: auto}
+.tag, #reset {position: absolute; top: 12px; padding: 4px 9px; background: #0c0d11dc; font-size: 12px;
+  border: 1px solid #ffffff30; border-radius: 6px; pointer-events: none}
+#left {left: 12px}
+#right {right: 12px; color: #ffdacb}
+#reset {top: auto; left: 12px; bottom: 12px; pointer-events: auto}
+#divider {position: absolute; inset: 0 auto 0 50%; width: 2px; background: white; pointer-events: none}
+#divider b {position: absolute; top: 50%; left: -16px; width: 34px; text-align: center; background: #fff7ef;
+  color: #18171a; border-radius: 20px; font: 700 18px/30px Consolas,monospace; transform: translateY(-50%); box-shadow: 0 1px 12px #0003}
+#message {position: absolute; inset: 0; display: grid; place-items: center; color: #ddd; background: #15161b; padding: 20px}
+.timeline {position: relative; height: 32px; display: flex; align-items: center; margin-top: 4px}
+#marks {position: absolute; width: calc(100% - 14px); left: 7px; height: 18px; pointer-events: none}
+#seek {appearance: none; -webkit-appearance: none; margin: 0; width: 100%; height: 28px; position: relative;
+  background: transparent; cursor: pointer}
+#seek::-webkit-slider-runnable-track {height: 2px; background: #eeeff446}
+#seek::-webkit-slider-thumb {appearance: none; width: 6px; height: 24px; margin-top: -11px; background: white; border-radius: 3px; box-shadow: 0 0 0 1px #10111499}
+#seek::-moz-range-track {height: 2px; background: #eeeff446}
+#seek::-moz-range-thumb {width: 6px; height: 24px; background: white; border: 0; border-radius: 3px}
+.transport {gap: 5px; flex-wrap: wrap}
+.transport button, .transport select {font-size: 13px; padding: 7px 10px; background: var(--well); min-height: 32px}
+.transport select {margin-left: auto}
+#time {margin-left: 7px}
+#play {min-width: 64px}
+.quick {border-top: 1px solid var(--line); margin-top: 12px; padding-top: 10px; flex-wrap: wrap; gap: 4px}
+.quick button {color: #dedfe5; padding: 4px 9px; font-size: 13px; background: #1d1f25}
+.quick .muted {margin-right: 4px}
+.quick .muted:last-child {margin: 0 0 0 auto}
+aside {position: relative}
+.panel {display: flex; flex-direction: column; position: absolute; inset: 0; min-height: 0; border: 1px solid var(--line);
+  border-radius: 11px; background: var(--panel); overflow: hidden}
+#follow {left: 50%; bottom: 12px; top: auto; transform: translateX(-50%); color: var(--repair)}
+#follow.lost {color: var(--review)}
+#loop[aria-pressed=true] {color: var(--repair); box-shadow: inset 0 0 0 1px currentColor}
+#tabs {padding: 6px; border-bottom: 1px solid var(--line)}
+#tabs button {flex: 1; padding: 8px}
+#tabs b {margin-left: 6px; color: var(--accent); font: 13px Consolas, monospace}
+.filters {padding: 10px; border-bottom: 1px solid var(--line)}
+.filters select {font-size: 12px; min-width: 0; flex: 1; padding: 6px}
+#list {min-height: 120px; flex: 1; overflow-y: auto; scrollbar-width: thin; scrollbar-color: #494b54 transparent}
+.entry {display: grid; align-items: center; gap: 10px; grid-template-columns: minmax(52px,1fr) 1.45fr minmax(66px,1fr);
+  width: 100%; padding: 11px 14px; border-radius: 0; box-shadow: inset 0 -1px #ffffff0c; text-align: left; font-size: 13px}
+.entry > span {overflow: hidden; text-overflow: ellipsis}
+.entry[aria-current=true] {background: #312929; box-shadow: inset 3px 0 var(--accent)}
+.entry .mono {font-size: 12px}
+.entry b {font-size: 12px; font-weight: 500; color: var(--tone); text-align: right}
+[data-action=repair] {--tone: var(--repair)}
+[data-action=keep] {--tone: var(--keep)}
+[data-action=review] {--tone: var(--review)}
+.entry canvas {width: 100%; height: 10px; background: #34353d; border-radius: 2px}
+#list p {padding: 0 13px}
+#detail {background: #202127; border-top: 1px solid #36373e; padding: 11px 13px; font-size: 12px;
+  max-height: 53%; overflow: auto; overflow-wrap: anywhere; scrollbar-width: thin}
+#detail p {line-height: 1.65; margin: 4px 0 0; color: #d2d4de}
+#detail strong {font-size: 13px; color: var(--tone)}
+#detail img {width: 100%; max-height: 85px; object-fit: contain; image-rendering: pixelated; margin-top: 5px}
+#detail .strip {text-align: center; margin-top: 8px}
+.sources {margin-top: 7px; gap: 5px; flex-wrap: wrap}
+.sources button {padding: 3px 6px; background: #30323a; color: #ddd}
+.sources button:first-child {color: var(--accent)}
+.sources button[aria-current=true] {box-shadow: inset 0 0 0 1px var(--accent)}
+footer {padding: 12px 0 8px; line-height: 1.6}
+@media(max-width: 1150px) {
+  :root {--side: 304px; --gap: 12px}
+  .quick .muted:last-child {display:none}
+  nav button, .transport button, .transport select {padding: 6px 8px}
+}
+@media(max-width: 920px) {
+  main {width: 96vw}
+  .workspace {grid-template-columns: minmax(0,1fr)}
+  aside {height: 565px}
+  .meta {display: none}
+  header {gap: 6px; height: 54px}
+  .viewer {scroll-margin-top: 6px}
+}
+@media(max-width: 560px) {
+  h1 {font-size: 15px; gap: 7px}
+  h1 small, header a svg {display: none}
+  header a {padding: 6px; font-size: 12px}
+  .brand {padding-right: 7px; font-size: 13px}
+  #follow {left: auto; right: 8px; transform: none; font-size: 11px}
+  .brand svg {width: 19px}
+  .toolbar nav {flex: 1; width: 100%; min-width: 275px}
+  nav button {flex: 1}
+  .quick button {padding: 5px 7px}
+  .transport button, .transport select {padding: 5px; font-size: 12px}
+  .transport {gap: 3px}
+  #time {margin: 0 auto; font-size: 11px}
+  #play {min-width: 40px}
+  .tag, #reset {font-size: 11px; padding: 3px 5px}
+}
+</style>
+</head>
+<body>
+<main>
+<header>
+  <h1><span class="brand"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 7 12 2l10 5-10 5zM2 12l10 5 10-5M2 17l10 5 10-5"/></svg>SVM</span>跨帧结构检查 <small>研究预览</small></h1>
+  <span class="meta" id="meta"></span>
+  <a download href="candidate.mp4"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12m-5-5 5 5 5-5M4 15v5h16v-5"/></svg>下载修补版</a>
+</header>
+<div class="workspace">
+  <section class="viewer" aria-label="全片对照">
+    <div class="toolbar row">
+      <nav id="layers" aria-label="画面版本">
+        <button data-index="1" aria-pressed="true">追踪标记</button>
+        <button data-index="2" aria-pressed="false">修补结果</button>
+        <button data-index="3" aria-pressed="false">差异放大</button>
+      </nav>
+      <nav id="sides" aria-label="比较方式">
+        <button data-split="1" aria-pressed="false">看原片</button>
+        <button data-split=".5" aria-pressed="false">拖动对照</button>
+        <button data-split="0" aria-pressed="true">仅看所选</button>
+      </nav>
+    </div>
+    <video hidden id="video" src="sync.mp4" muted playsinline preload="auto"></video>
+    <div id="stage" role="slider" tabindex="0" aria-label="原片占比" aria-valuenow="0" aria-valuemin="0" aria-valuemax="100">
+      <canvas id="screen" width="1280" height="720"></canvas>
+      <div id="divider" hidden><b>‹ ›</b></div>
+      <span id="left" class="tag" hidden>原片 · 同编码</span><span id="right" class="tag">追踪标记</span>
+      <span class="tag" id="follow" hidden></span>
+      <button id="reset" hidden>全画面</button>
+      <span id="message" role="status">载入同步画面…</span>
+    </div>
+    <div class="timeline">
+      <canvas id="marks" height="36" aria-hidden="true"></canvas>
+      <input id="seek" type="range" aria-label="帧号" title="显示选中轨迹的可见区间或事件的起止时间" min="1" value="1">
+    </div>
+    <div class="transport">
+      <button id="play">播放</button>
+      <button id="prev" aria-label="上一帧" title="上一帧"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M6 4v12m9-12-6 6 6 6"/></svg></button>
+      <button id="next" aria-label="下一帧" title="下一帧"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M14 4v12M5 4l6 6-6 6"/></svg></button>
+      <output id="time" for="seek"></output>
+      <button id="loop" aria-pressed="false">循环全片</button>
+      <select id="speed" aria-label="播放速度"><option value="1">原速</option><option value=".5">0.5 ×</option><option value=".25">0.25 ×</option></select>
+      <button id="sound" aria-label="声音" aria-pressed="false">静音</button>
+    </div>
+    <div class="quick" id="picks">
+      <span class="muted">快速定位</span>
+      <button id="home" title="退出局部跟随并从开头播放">全片播放</button>
+      <span class="muted">空格播放　← → 逐帧</span>
+    </div>
+  </section>
+  <aside aria-label="自动检测记录">
+    <div class="panel">
+      <nav id="tabs" aria-label="记录类型">
+        <button id="tracks" aria-pressed="true">部件轨迹<b id="countT"></b></button>
+        <button id="events" aria-pressed="false">接触与形变<b id="countE"></b></button>
+      </nav>
+      <div class="filters" id="filters" hidden>
+        <select id="kind" aria-label="事件类型"><option value="">全部类型</option></select>
+        <select id="action" aria-label="处理方式"><option value="">全部处理</option></select>
+      </div>
+      <div id="list" aria-label="点选记录跳转"></div>
+      <div id="detail" aria-live="polite">
+        <strong>选择部件，跟随播放</strong>
+        <p>横条显示匹配到的帧。中断时返回全景，重新匹配后恢复跟随。</p>
+      </div>
+    </div>
+  </aside>
+</div>
+<footer>轨迹编号仅表示画面中的局部匹配。接触可能来自正常遮挡。视频预览经过压缩，差异图按编码前改动放大六倍。</footer>
+</main>
+<script src="tracks.js"></script>
+<script>
+"use strict";
+const $ = id => document.getElementById(id);
+const names = {warp:"持续扭曲", bridge:"粘连", occlusion:"遮挡", uncertain:"不确定"};
+const decisions = {repair:"修补", keep:"保留", review:"待复核"};
+const node = (tag, text="", cls="") => {
+  const el=document.createElement(tag);
+  el.textContent=text;
+  el.className=cls;
+  return el;
+};
+function fail(message) {
+  $("message").textContent=message;
+  $("message").hidden=false;
+}
+
+function review({width:w, height:h, fps, frames, tracks, events, pairs=[]}) {
+  const video=$("video"), canvas=$("screen"), ctx=canvas.getContext("2d");
+  const list=$("list"), detail=$("detail"), stage=$("stage");
+  const proof=new Map(pairs.map(p=>[p.frame+"/"+p.box, p.png]));
+  const ids=new Map(tracks.map(t=>[t.id,t]));
+  const f=i=>"F"+String(i+1).padStart(3,"0");
+  const clamp=(n,max)=>Math.min(Math.max(0,n),max);
+  const last=frames-1;
+  const colors={repair:"#67dfbd", keep:"#8bbaff", review:"#f6c469"};
+  let frame=0, target=0, mode=1, ratio=0, looping=false, selected=null, following=null;
+  canvas.width=w;
+  canvas.height=h;
+  $("meta").textContent=w+" × "+h+"　/　"+Number(fps.toFixed(3))+" fps　/　"+frames+" 帧";
+  $("seek").max=frames;
+  $("countT").textContent=tracks.length;
+  $("countE").textContent=events.length;
+
+  function cropArea(box) {
+    if (!box) return [0,0,w,h];
+    const [x,y,bw,bh]=box;
+    const scale=Math.min(1, Math.max(116/w,2.15*bw/w,2.15*bh/h));
+    return [clamp(x+bw/2-w*scale/2,w*(1-scale)), clamp(y+bh/2-h*scale/2,h*(1-scale)), w*scale,h*scale];
+  }
+
+  function paint() {
+    if (video.readyState<2 || video.seeking) return;
+    if (video.videoWidth!==2*w || video.videoHeight!==2*h) {
+      fail("同步视频尺寸与追踪数据不一致。");
+      return;
+    }
+    const part=following?.boxes[frame];
+    const [x,y,cw,ch]=cropArea(part || selected?.box);
+    const boundary=Math.round(w*ratio);
+    const draw=n=>ctx.drawImage(video,x+(n%2)*w,y+Math.floor(n/2)*h,cw,ch,0,0,w,h);
+    if (boundary) draw(0);
+    if (boundary<w) {
+      ctx.save();
+      ctx.beginPath();
+      ctx.rect(boundary,0,w-boundary,h);
+      ctx.clip();
+      draw(mode);
+      ctx.restore();
+    }
+    $("follow").hidden=!following;
+    if (following) {
+      $("follow").classList.toggle("lost", !part);
+      $("follow").textContent=following.id+(part?"　跟随中":"　当前帧未匹配");
+    }
+    if (part) {
+      const [a,b,u,v]=part;
+      ctx.save();
+      ctx.lineWidth=3*w/950;
+      ctx.strokeStyle="#67dfbd";
+      ctx.shadowColor="#071c18";
+      ctx.shadowBlur=5;
+      ctx.strokeRect((a-x)*w/cw,(b-y)*h/ch,u*w/cw,v*h/ch);
+      ctx.restore();
+    }
+    $("message").hidden=true;
+  }
+
+  // Give a short event enough lead-in and tail for visual comparison.
+  function bounds() {
+    const margin=Math.ceil(.25*fps);
+    return selected ? [Math.max(0,selected.start-margin),Math.min(last,selected.end+margin)] : [0,last];
+  }
+  function loop(on) {
+    looping=on;
+    $("loop").setAttribute("aria-pressed",on);
+    $("loop").textContent=selected?"循环片段":"循环全片";
+    $("loop").title=bounds().map(f).join(" – ");
+  }
+  function seek(n, pause=true) {
+    if (pause) video.pause();
+    target=clamp(n,last);
+    if (video.readyState) video.currentTime=(target+.15)/fps;
+  }
+  function play() {
+    const [lo,hi]=bounds();
+    if (video.ended || (looping && (frame<lo || frame>=hi))) seek(looping?lo:0,false);
+    video.play().catch(e=>{
+      if (e.name!=="AbortError") fail("无法播放，请检查 sync.mp4。");
+    });
+  }
+  function show(time) {
+    if (video.seeking || video.readyState<2) return;
+    const n=clamp(Math.floor(time*fps+.00001),last);
+    if (looping && !video.paused && n>bounds()[1]) {
+      seek(bounds()[0],false);
+      return;
+    }
+    frame=target=n;
+    $("seek").value=frame+1;
+    $("time").textContent=(frame/fps).toFixed(3)+" s　"+f(frame);
+    for (const b of detail.querySelectorAll("[data-frame]")) {
+      b.setAttribute("aria-current", Number(b.dataset.frame)===frame);
+    }
+    paint();
+  }
+  video.onplay=()=>{$("play").textContent="暂停"};
+  video.onpause=()=>{$("play").textContent="播放"};
+  video.onended=()=>{if (looping) play();};
+  video.onloadedmetadata=()=>{if (target) seek(target,video.paused);};
+  video.onseeked=video.onloadeddata=()=>show(video.currentTime);
+  video.onerror=()=>fail("无法加载同步画面，请将 sync.mp4 保存在此页旁。");
+  if (video.requestVideoFrameCallback) {
+    function tick(_,info) {
+      if (!video.paused) show(info.mediaTime);
+      video.requestVideoFrameCallback(tick);
+    }
+    video.requestVideoFrameCallback(tick);
+  } else video.ontimeupdate=()=>show(video.currentTime);
+
+  function split(value) {
+    ratio = clamp(value, 1);
+    $("divider").hidden = ratio===0 || ratio===1;
+    $("divider").style.left = ratio*100 + "%";
+    $("left").hidden = ratio < .18;
+    $("right").hidden = ratio > .82;
+    $("stage").setAttribute("aria-valuenow", Math.round(ratio*100));
+    for (const b of $("sides").children) {
+      const v = Number(b.dataset.split);
+      b.setAttribute("aria-pressed", v === .5 ? ratio>0 && ratio<1 : ratio===v);
+    }
+    paint();
+  }
+  function choose(n) {
+    mode = n;
+    for (const b of $("layers").children) {
+      const active = Number(b.dataset.index) === n;
+      b.setAttribute("aria-pressed", active);
+      if (active) $("right").textContent = b.textContent;
+    }
+    split(ratio===1 ? 0 : ratio);
+  }
+  function slide(e) {
+    const rect = stage.getBoundingClientRect();
+    split((e.clientX-rect.left)/rect.width);
+  }
+  stage.onpointerdown = e => {
+    if (e.target === $("reset") || e.button !== 0) return;
+    stage.setPointerCapture(e.pointerId);
+    slide(e);
+  };
+  stage.onpointermove = e => { if (stage.hasPointerCapture(e.pointerId)) slide(e); };
+
+  for (const b of $("layers").children) b.onclick = () => choose(Number(b.dataset.index));
+  for (const b of $("sides").children) b.onclick = () => split(Number(b.dataset.split));
+  const toggle=()=>video.paused?play():video.pause();
+  $("play").onclick=toggle;
+  $("loop").onclick=()=>loop(!looping);
+  $("prev").onclick = () => seek(target-1);
+  $("next").onclick = () => seek(target+1);
+  $("seek").oninput = e => seek(Number(e.target.value)-1);
+  $("speed").onchange = e => { video.playbackRate = Number(e.target.value); };
+  $("sound").onclick = () => {
+    video.muted = !video.muted;
+    $("sound").textContent = video.muted ? "静音" : "有声";
+    $("sound").setAttribute("aria-pressed", !video.muted);
+  };
+  document.onkeydown = e => {
+    if (e.target.matches("select,input") || e.metaKey || e.altKey || e.ctrlKey) return;
+    if (e.key==="Escape") reset();
+    if (e.code === "Space") { e.preventDefault(); if (!e.repeat) toggle(); }
+    if (e.key === "ArrowLeft" || e.key === "ArrowRight") {
+      e.preventDefault();
+      const step = e.key === "ArrowLeft" ? -1 : 1;
+      if (e.target === stage && e.shiftKey) split(ratio+step*.05);
+      else seek(target+step);
+    }
+  };
+
+
+  function drawBar(canvas, t, compact=false) {
+    const c=canvas.getContext("2d"), step=canvas.width/frames;
+    c.clearRect(0,0,canvas.width,canvas.height);
+    const bar=(start,end,color,y,height)=>{
+      c.fillStyle=color;
+      c.fillRect(start*step,y,(end-start+1)*step,height);
+    };
+    if (t) {
+      t.boxes.forEach((box,n)=>{if (box) bar(n,n,"#67dfbd",0,canvas.height);});
+      if (!compact) events.filter(e=>e.track===t.id).forEach(e=>bar(e.start,e.end,colors[e.action],0,10));
+    } else if (selected) {
+      const [left,right]=bounds();
+      bar(left,right,"#484951",4,27);
+      bar(selected.start,selected.end,colors[selected.action],2,30);
+    } else {
+      events.forEach(e=>bar(e.start,e.end,colors[e.action],1+12*Object.keys(decisions).indexOf(e.action),9));
+    }
+  }
+  function showList(parts) {
+    $("tracks").setAttribute("aria-pressed",parts);
+    $("events").setAttribute("aria-pressed",!parts);
+    $("filters").hidden=parts;
+    const rows=parts ? tracks : events.filter(e=>(!$("kind").value || $("kind").value===e.kind)
+      && (!$("action").value || $("action").value===e.action));
+    list.replaceChildren();
+    for (const item of rows) {
+      const b=node("button","","entry");
+      b.setAttribute("aria-current", item===selected || item===following);
+      if (parts) {
+        const strip=node("canvas");
+        strip.width=frames*2;
+        strip.height=10;
+        drawBar(strip,item,true);
+        const hits=item.boxes.filter(Boolean).length;
+        b.append(node("span",item.id,"mono"),strip,node("span",hits+" / "+frames+" 帧","mono"));
+        b.title=item.id+" · "+item.points+" 个特征点";
+        b.disabled=!hits;
+        b.onclick=()=>track(item);
+      } else {
+        b.dataset.action=item.action;
+        b.title=item.reason;
+        b.append(node("span",f(item.frame),"mono"),node("span",names[item.kind]),node("b",decisions[item.action]));
+        b.onclick=()=>showEvent(item);
+      }
+      list.append(b);
+    }
+    if (!rows.length) list.append(node("p",parts?"未检测到可跟随轨迹。":"当前筛选没有事件。","muted"));
+    list.scrollTop=0;
+    const active=list.querySelector('[aria-current="true"]');
+    if (active) list.scrollTop=Math.max(0, active.offsetTop-list.offsetTop-45);
+  }
+  function jump(n,label,fn) {
+    const b=node("button",label);
+    b.dataset.frame=n;
+    b.setAttribute("aria-current", frame===n);
+    b.onclick=fn;
+    return b;
+  }
+  function refresh() {
+    $("reset").hidden=!selected && !following;
+    drawBar($("marks"),following);
+    showList($("filters").hidden);
+    detail.scrollTop=0;
+    if (matchMedia("(max-width:920px)").matches)
+      document.querySelector(".viewer").scrollIntoView({block:"start"});
+  }
+  function track(t) {
+    selected=null;
+    following=t;
+    loop(false);
+    const first=t.boxes.findIndex(Boolean), end=t.boxes.findLastIndex(Boolean);
+    // Matching gaps are never interpolated or painted as observations.
+    seek(t.boxes[target]?target:first);
+    choose(2);
+    split(0);
+    detail.dataset.action="repair";
+    const matches=events.filter(e=>e.track===t.id);
+    const buttons=node("div","","sources");
+    buttons.append(jump(first,"首帧 "+f(first),()=>seek(first)),jump(end,"末帧 "+f(end),()=>seek(end)));
+    if (matches.length) {
+      const view=node("button","首个事件 / 共 "+matches.length+" 个");
+      view.onclick=()=>{ $("kind").value=$("action").value=""; showEvent(matches[0]); };
+      buttons.append(view);
+    }
+    detail.replaceChildren(node("strong",t.id+"　"+t.points+" 个特征点"),
+      node("p","匹配 "+t.boxes.filter(Boolean).length+" 帧。空白处缺少可靠匹配，暂不跟随。"),buttons);
+    $("filters").hidden=true;
+    refresh();
+  }
+
+  function showEvent(e) {
+    selected=e;
+    following=null;
+    loop(true);
+    seek(e.frame);
+    choose(e.action==="repair"?2:1);
+    split(0);
+    detail.dataset.action=e.action;
+    const header=node("div","","row"), buttons=node("div","","sources");
+    header.append(node("strong",f(e.start)+" – "+f(e.end)+"　"+names[e.kind]),
+      node("span",decisions[e.action]+" · "+e.pixels+" 像素"));
+    buttons.append(jump(e.frame,"峰值 "+f(e.frame),()=>showEvent(e)));
+    if (ids.has(e.track)) {
+      const t=ids.get(e.track), follow=node("button","跟随 "+t.id);
+      follow.onclick=()=>track(t);
+      buttons.append(follow);
+    }
+    detail.replaceChildren(header,node("p",e.reason),buttons);
+    if (e.donors.length) {
+      const refs=node("div","","sources");
+      refs.append(node("span","参考帧","muted"));
+      for (const n of e.donors) {
+        refs.append(jump(n,f(n),()=>{seek(n);split(1);}));
+      }
+      detail.append(refs);
+    }
+    const png=proof.get(e.frame+"/"+e.box);
+    if (png && e.action==="repair") {
+      const img=node("img");
+      img.alt="编码前的原片与修补结果，及其绝对差乘六";
+      img.src="data:image/png;base64,"+png;
+      detail.append(node("div","编码前　原片　 /　 修补　 /　 差异 ×6","strip"),img);
+    }
+    $("filters").hidden=false;
+    refresh();
+  }
+  function reset() {
+    selected=following=null;
+    loop(false);
+    detail.dataset.action="all";
+    detail.replaceChildren(node("strong","全画面"),node("p","点选轨迹跟随部件，点选事件放大查看。"));
+    refresh();
+    paint();
+  }
+  $("reset").onclick=reset;
+  $("home").onclick=()=>{reset();choose(2);split(0);seek(0);play();};
+  $("tracks").onclick=()=>showList(true);
+  $("events").onclick=()=>showList(false);
+  $("kind").onchange=$("action").onchange=()=>showList(false);
+  for (const [key,label] of Object.entries(decisions)) {
+    const count=events.filter(e=>e.action===key).length;
+    $("action").add(new Option(label+" · "+count,key));
+  }
+  for (const [key,label] of Object.entries(names)) {
+    const subset=events.filter(e=>e.kind===key);
+    const first=subset.find(e=>e.action==="repair") || subset[0];
+    $("kind").add(new Option(label+" · "+subset.length,key));
+    const b=node("button",label);
+    b.disabled=!first;
+    b.title=first?"查看"+label+"事件":"未检测到该类事件";
+    b.onclick=()=>{$("kind").value=key;$("action").value="";showEvent(first);};
+    $("picks").insertBefore(b,$("home"));
+  }
+  showList(tracks.length>0);
+  drawBar($("marks"),null);
+  if (video.error) video.onerror();
+  else show(video.currentTime);
+}
+if (window.TRACKS) review(window.TRACKS);
+else fail("无法载入追踪记录，请检查 tracks.js。");
+</script>
+</body>
+</html>

@@ -1,0 +1,185 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>SVM · 自动分层</title>
+    <link rel="stylesheet" href="/style.css" />
+    <script src="/app.js" defer></script>
+  </head>
+  <body>
+    <svg class="icons" xmlns="http://www.w3.org/2000/svg">
+      <symbol id="logo" viewBox="0 0 32 32">
+        <path d="M2 9 16 2 30 9 16 16Z M2 16 16 23 30 16 M2 23 16 30 30 23" />
+      </symbol>
+      <symbol id="eye" viewBox="0 0 24 24">
+        <path d="M2 12Q12 -3 22 12Q12 27 2 12Z" />
+        <circle cx="12" cy="12" r="3" />
+      </symbol>
+      <symbol id="folder" viewBox="0 0 24 24">
+        <path d="M2 6Q2 4 4 4H9L12 7H20Q22 7 22 9V18Q22 20 20 20H4Q2 20 2 18Z M2 10H22" />
+      </symbol>
+    </svg>
+    <header>
+      <div class="brand">
+        <svg><use href="#logo" /></svg>SVM
+      </div>
+      <span class="title">自动分层</span><span class="pill">研究预览</span>
+      <div class="right">
+        <label class="model" title="把测得的姿态按时间切换，超出容量时请缩短片段"
+          ><input type="checkbox" id="tracks" disabled />带运动导入</label
+        ><span class="online"><i></i>本机处理</span
+        ><button id="load">
+          <svg><use href="#folder" /></svg>导入视频</button
+        ><button id="review" class="primary" disabled>预览工程　↗</button>
+      </div>
+    </header>
+    <main>
+      <div id="sources" class="row">
+        <span class="muted">片段</span>
+        <div id="samples" class="tabs"></div>
+        <label class="model"><input type="checkbox" id="useModel" checked />本机前景模型</label>
+      </div>
+      <div id="info" role="status"></div>
+      <div class="workspace">
+        <section class="card desk">
+          <div class="bar">
+            <strong id="name">新建分层</strong>
+            <div class="right">
+              <div class="tabs" id="mode">
+                <button data-mode="both" aria-pressed="true">对照</button
+                ><button data-mode="only">合成</button><button data-mode="solo">单层</button>
+              </div>
+              <button id="zoom" title="放大与复位">1×</button>
+            </div>
+          </div>
+          <div id="canvases" class="empty">
+            <figure id="before">
+              <figcaption>原片 <span id="beforeTime"></span></figcaption>
+              <div class="frame"><img id="ref" alt="原片解码帧" draggable="false" /></div>
+            </figure>
+            <figure>
+              <figcaption>
+                <span><i></i>矢量候选</span><span id="badge"></span>
+              </figcaption>
+              <div class="frame" id="art"></div>
+            </figure>
+            <div id="drop">
+              <svg><use href="#folder" /></svg><b>把一段视频拖到这里</b
+              ><span>MP4、MOV、WebM 或 AVI　·　最大 512 MiB</span
+              ><button id="choose">选择本地视频</button>
+            </div>
+          </div>
+          <div class="transport">
+            <div class="bar">
+              <div class="group">
+                <button id="play" aria-label="播放候选">▶</button
+                ><button id="prev" aria-label="上一帧">‹</button
+                ><button id="next" aria-label="下一帧">›</button
+                ><select id="rate" aria-label="播放速度">
+                  <option value=".15">0.15×</option>
+                  <option value=".25" selected>0.25×</option>
+                  <option value="1">1×</option>
+                </select>
+              </div>
+              <output id="pos">— / —</output>
+            </div>
+            <input type="range" id="time" min="0" max="1" value="0" aria-label="时间轴" />
+            <div class="row" id="limits">
+              <span id="first">—</span><span id="timing">在矢量画面中拖动所选图层</span
+              ><span id="last">—</span>
+            </div>
+          </div>
+          <div class="export bar">
+            <span class="muted">导出候选</span>
+            <div class="group">
+              <button id="svg">静态 SVG</button><button id="anim">运动 SVG</button
+              ><button id="record">分析记录</button>
+            </div>
+          </div>
+          <section id="diagnostics">
+            <h3>分层依据</h3>
+            <p id="method">
+              选择本机样本，或导入自己的视频。单次分析 1–24 帧，检测到镜头变化时提前停止。
+            </p>
+            <p id="caution"></p>
+          </section>
+          <div id="saved" hidden>
+            <b>独立工程已生成</b>
+            <p id="receipt"></p>
+            <div class="group">
+              <button id="project">下载工程</button><button id="evidence">保存依据</button
+              ><a id="launch" target="_blank" rel="noopener">打开 Studio ↗</a>
+            </div>
+          </div>
+        </section>
+        <aside class="card">
+          <div class="bar">
+            <h2>图层 <span id="count"></span></h2>
+            <div class="group">
+              <button id="up" title="前移一层">↑</button
+              ><button id="down" title="后移一层">↓</button
+              ><button id="reset" title="还原本次分析">复位</button>
+            </div>
+          </div>
+          <div id="layers"></div>
+          <div class="props">
+            <div class="bar">
+              <strong id="selection">尚未选择</strong><span id="kind" class="pill"></span>
+            </div>
+            <div id="settings"></div>
+          </div>
+        </aside>
+      </div>
+      <footer>
+        输出为实验候选。勾选「带运动导入」可将测得的姿态按帧写入独立 Studio 工程。未绑定跨镜头身份。
+      </footer>
+    </main>
+    <input type="file" id="file" accept="video/*,.mkv,.avi" hidden />
+    <dialog id="importDialog">
+      <form id="upload">
+        <div class="bar">
+          <h2>选择片段</h2>
+          <button type="button" data-close="importDialog">关闭</button>
+        </div>
+        <video id="player" controls muted playsinline></video>
+        <div class="box">
+          <p id="filename"></p>
+          <div class="group">
+            <label
+              >起点（秒）<input
+                id="start"
+                type="number"
+                min="0"
+                step="any"
+                value="0"
+                required /></label
+            ><button type="button" id="here">使用播放位置</button
+            ><label
+              >帧数<input type="number" id="length" min="1" max="24" value="16" required
+            /></label>
+          </div>
+          <p>首张解码帧作为参考，其后帧用于区分静止与运动部分。只处理视频画面，原文件保持不变。</p>
+          <button class="primary" type="submit">自动拆分</button>
+        </div>
+      </form>
+    </dialog>
+    <dialog id="confirm">
+      <div class="bar">
+        <h2 id="proposalTitle">Studio 工程预览</h2>
+        <button data-close="confirm">返回修改</button>
+      </div>
+      <img id="proof" alt="SVM 核心实际渲染的参考帧" />
+      <div class="box">
+        <p id="fingerprint"></p>
+        <p>
+          按当前可见性、图层顺序与配色建立独立工程。接受后创建独立 Revision，其他工程保持不变。<span
+            id="trackNote"
+          ></span>
+        </p>
+        <div id="confirmError" role="alert"></div>
+        <button id="accept" class="primary">接受并生成独立工程</button>
+      </div>
+    </dialog>
+  </body>
+</html>

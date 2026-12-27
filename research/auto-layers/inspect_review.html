@@ -1,0 +1,519 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>SVM 结构检查</title>
+<style>
+:root {
+  color-scheme: dark;
+  --bg: #101114; --panel: #18191e; --well: #212329; --line: #303239;
+  --text: #f1f1f4; --muted: #aaacb9; --accent: #ffb098;
+  --repair: #67dfbd; --review: #f6c469; --keep: #8bbaff;
+  --side: clamp(310px, 26vw, 370px); --gap: 18px;
+}
+* {box-sizing: border-box}
+body {margin: 0; background: var(--bg); color: var(--text); font: 14px/1.45 "Segoe UI","Microsoft YaHei UI",sans-serif}
+[hidden] {display: none!important}
+button, select, a {font: inherit; color: inherit; cursor: pointer; border: none; text-decoration: none;
+  background: transparent; border-radius: 6px; padding: 7px 10px; white-space: nowrap}
+button:hover:not(:disabled), a:hover, select:hover {color: #fff; background-color: #34353d}
+button:disabled {opacity: .38; cursor: default}
+button:focus-visible, a:focus-visible, select:focus-visible, [tabindex]:focus-visible {outline: 2px solid var(--accent); outline-offset: -2px}
+select, option {background: var(--well); color: #d8d9e2}
+svg {display: block; width: 17px; height: 17px; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round}
+header, .row, nav, .center, .transport, .title, .pager, .quick, .filters, .sources {display: flex; align-items: center; gap: 8px}
+header, .row, .title, .filters, .pager {justify-content: space-between}
+.center {justify-content: center}
+.mono, output {font: 13px/1.5 Consolas, "SFMono-Regular", monospace; font-variant-numeric: tabular-nums}
+.muted, footer, .meta {color: var(--muted); font-size: 12px}
+main {width: min(1740px, 96vw, calc(max(392px, 100dvh - 244px) * 16 / 9 + var(--side) + var(--gap))); margin: 0 auto}
+header {height: 62px; gap: 18px}
+h1 {font-size: 17px; letter-spacing: .04em; font-weight: 600; margin: 0; display:flex; align-items: center; gap: 11px}
+.brand {display: flex; gap: 5px; align-items: center; color: var(--accent); letter-spacing: .1em;
+  font: 700 15px/1 Consolas, monospace; border-right: 1px solid #424149; padding-right: 14px}
+.brand svg {height: 24px; width: 24px}
+header small {font-size: 12px; color: var(--muted); font-weight: 400; letter-spacing: 0}
+header a {display: flex; align-items: center; gap: 7px; color: var(--accent); border: 1px solid #6a4840;
+  font-size: 13px; padding: 6px 11px}
+.meta {margin-left: auto}
+.workspace {display: grid; grid-template-columns: minmax(0,1fr) var(--side); gap: var(--gap)}
+.viewer {min-width: 0}
+.toolbar {margin: 0 0 10px; flex-wrap: wrap; gap: 6px; min-height: 36px}
+nav {gap: 2px; background: var(--panel); padding: 3px; border-radius: 8px}
+nav button {padding: 6px 12px; font-size: 13px; color: #c3c5cf}
+nav button[aria-pressed=true] {background: #353740; color: white}
+#layers button[aria-pressed=true], #play {background: var(--accent); color: #261812; font-weight: 600}
+#layers button[aria-pressed=true]:hover, #play:hover {background: #ffccb8; color: #261812}
+#stage {position: relative; overflow: hidden; cursor: ew-resize; touch-action: none; background: #090a0c;
+  border-radius: 9px; box-shadow: 0 0 0 1px #ffffff18}
+#screen {display: block; width: 100%; height: auto; aspect-ratio: 16 / 9}
+.tag, #reset {position: absolute; top: 12px; padding: 4px 9px; background: #0c0d11dc; font-size: 12px;
+  border: 1px solid #ffffff30; border-radius: 6px; pointer-events: none}
+#left {left: 12px}
+#right {right: 12px; color: #ffdacb}
+#reset {top: auto; left: 12px; bottom: 12px; pointer-events: auto}
+#divider {position: absolute; inset: 0 auto 0 50%; width: 2px; background: white; pointer-events: none}
+#divider b {position: absolute; top: 50%; left: -16px; width: 34px; text-align: center; background: #fff7ef;
+  color: #18171a; border-radius: 20px; font: 700 18px/30px Consolas,monospace; transform: translateY(-50%); box-shadow: 0 1px 12px #0003}
+#message {position: absolute; inset: 0; display: grid; place-items: center; color: #ddd; background: #15161b; padding: 20px}
+.timeline {position: relative; height: 32px; display: flex; align-items: center; margin-top: 4px}
+#marks {position: absolute; width: calc(100% - 14px); left: 7px; height: 18px; pointer-events: none}
+#seek {appearance: none; -webkit-appearance: none; margin: 0; width: 100%; height: 28px; position: relative;
+  background: transparent; cursor: pointer}
+#seek::-webkit-slider-runnable-track {height: 2px; background: #eeeff446}
+#seek::-webkit-slider-thumb {appearance: none; width: 6px; height: 24px; margin-top: -11px; background: white; border-radius: 3px; box-shadow: 0 0 0 1px #10111499}
+#seek::-moz-range-track {height: 2px; background: #eeeff446}
+#seek::-moz-range-thumb {width: 6px; height: 24px; background: white; border: 0; border-radius: 3px}
+.transport {gap: 5px; flex-wrap: wrap}
+.transport button, .transport select {font-size: 13px; padding: 7px 10px; background: var(--well); min-height: 32px}
+.transport select {margin-left: auto}
+#time {margin-left: 7px}
+#play {min-width: 64px}
+.quick {border-top: 1px solid var(--line); margin-top: 12px; padding-top: 10px; flex-wrap: wrap; gap: 4px}
+.quick button {color: #dedfe5; padding: 4px 9px; font-size: 13px; background: #1d1f25}
+.quick .muted {margin-right: 4px}
+.quick .muted:last-child {margin: 0 0 0 auto}
+aside {position: relative}
+.panel {display: flex; flex-direction: column; position: absolute; inset: 0; min-height: 0; border: 1px solid var(--line);
+  border-radius: 11px; background: var(--panel); overflow: hidden}
+.title {padding: 13px 14px 9px}
+h2 {font-size: 15px; margin: 0; font-weight: 600}
+.title label {display: flex; align-items: center; gap: 4px; font-size: 12px; color: #c8cad4; cursor: pointer}
+input[type=checkbox] {accent-color: var(--accent)}
+#actions {display: grid; grid-template-columns: repeat(4,1fr); margin: 0 10px 10px; gap: 5px}
+#actions button {border: 1px solid transparent; padding: 5px 0; display: grid; justify-items: center; background: var(--well); gap: 1px}
+#actions button:hover {background: #31333a}
+#actions button[aria-pressed=true] {border-color: var(--tone); background: #303139}
+#actions strong {font: 600 16px/1.2 Consolas, monospace; color: var(--tone)}
+#actions small {font-size: 11px; color: #d1d2dc}
+[data-action=all] {--tone: #fff}
+[data-action=repair] {--tone: var(--repair)}
+[data-action=keep] {--tone: var(--keep)}
+[data-action=review] {--tone: var(--review)}
+.filters {padding: 0 10px 10px; border-bottom: 1px solid var(--line)}
+.filters select {font-size: 12px; min-width: 0; flex: 1; padding: 6px}
+#list {min-height: 100px; flex: 1; overflow-y: auto; scrollbar-width: thin; scrollbar-color: #494b54 transparent}
+.entry {display: grid; align-items: center; gap: 5px; grid-template-columns: 45px 1fr 46px 52px; width: 100%; padding: 10px 13px;
+  border-radius: 0; box-shadow: inset 0 -1px #ffffff0c; text-align: left; font-size: 13px}
+.entry[aria-current=true] {background: #312929; box-shadow: inset 3px 0 var(--accent)}
+.entry .mono {color: #b7b9c6; font-size: 12px}
+.entry b {font-size: 12px; font-weight: 500; color: var(--tone); text-align: right}
+.entry b::before {content: ""; display: inline-block; vertical-align: 2px; width: 6px; height: 6px; border-radius: 50%; background: currentColor; margin-right: 5px}
+#list p {padding: 0 13px}
+.pager {border-top: 1px solid var(--line); padding: 3px 9px}
+.pager button {font-size: 12px; color: #c8cad4; padding: 4px 8px}
+#detail {background: #202127; border-top: 1px solid #36373e; padding: 11px 13px; color: #d2d4de;
+  font-size: 12px; max-height: 54%; overflow-y: auto}
+#detail img {width:100%; max-height:98px; object-fit:contain; image-rendering:pixelated; margin-top:4px}
+.strip {text-align:center; color:#c4c8cf; margin-top:6px}
+#detail p {line-height: 1.65; margin: 0}
+#detail p + p {margin-top: 4px}
+#detail strong {font-size: 13px; color: var(--text)}
+#detail .row {margin-bottom: 6px}
+#detail .row span {color: var(--tone)}
+.sources {margin-top: 7px; gap: 4px; flex-wrap: wrap}
+.sources button {font: 12px/1.5 Consolas, "Microsoft YaHei UI", monospace; padding: 3px 6px; background: #30323a}
+.sources button:first-child {color: var(--accent)}
+.sources button[aria-current=true] {box-shadow: inset 0 0 0 1px var(--accent)}
+footer {padding: 12px 0 8px; line-height: 1.6}
+@media(max-width: 1060px) {
+  :root {--side: 293px; --gap: 12px}
+  .quick .muted:last-child {display:none}
+  nav button {padding: 6px 9px}
+}
+@media(max-width: 920px) {
+  main {width: 96vw}
+  .workspace {grid-template-columns: minmax(0,1fr)}
+  aside {height: 565px}
+  .meta {display: none}
+  header {gap: 6px; height: 54px}
+  .title {padding: 10px 12px}
+}
+@media(max-width: 560px) {
+  h1 {font-size: 15px; gap: 7px}
+  h1 small, header a svg {display: none}
+  header a {padding: 6px; font-size: 12px}
+  .brand {padding-right: 7px; font-size: 13px}
+  .brand svg {width: 19px}
+  .toolbar nav {flex: 1; width: 100%; min-width: 275px}
+  nav button {flex: 1}
+  .quick button {padding: 5px 7px}
+  .transport button, .transport select {padding: 5px; font-size: 12px}
+  .transport {gap: 3px}
+  #time {margin: 0 auto; font-size: 11px}
+  #play {min-width: 40px}
+  .tag, #reset {font-size: 11px; padding: 3px 5px}
+}
+</style>
+</head>
+<body>
+<main>
+<header>
+  <h1><span class="brand"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 7 12 2l10 5-10 5zM2 12l10 5 10-5M2 17l10 5 10-5"/></svg>SVM</span>全片结构检查 <small>研究预览</small></h1>
+  <span class="meta" id="meta"></span>
+  <a download href="candidate.mp4"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12m-5-5 5 5 5-5M4 15v5h16v-5"/></svg>下载修补版</a>
+</header>
+<div class="workspace">
+  <section class="viewer" aria-label="全片对照">
+    <div class="toolbar row">
+      <nav id="layers" aria-label="画面版本">
+        <button data-index="1" aria-pressed="true">自动检测</button>
+        <button data-index="2" aria-pressed="false">修补结果</button>
+        <button data-index="3" aria-pressed="false">差异放大</button>
+      </nav>
+      <nav id="sides" aria-label="比较方式">
+        <button data-split="1" aria-pressed="false">看原片</button>
+        <button data-split=".5" aria-pressed="false">拖动对照</button>
+        <button data-split="0" aria-pressed="true">仅看所选</button>
+      </nav>
+    </div>
+    <video hidden id="video" src="sync.mp4" muted playsinline preload="auto"></video>
+    <div id="stage" role="slider" tabindex="0" aria-label="原片占比" aria-valuenow="0" aria-valuemin="0" aria-valuemax="100">
+      <canvas id="screen" width="1280" height="720"></canvas>
+      <div id="divider" hidden><b>‹ ›</b></div>
+      <span id="left" class="tag" hidden>原片 · 同编码</span><span id="right" class="tag">自动检测</span>
+      <button id="reset" hidden>全画面</button>
+      <span id="message" role="status">载入同步画面…</span>
+    </div>
+    <div class="timeline">
+      <canvas id="marks" height="36" aria-hidden="true"></canvas>
+      <input id="seek" type="range" aria-label="帧号" title="绿为修补，蓝为保留，黄为待复核" min="1" value="1">
+    </div>
+    <div class="transport">
+      <button id="play">播放</button>
+      <button id="prev" aria-label="上一帧" title="上一帧"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M6 4v12m9-12-6 6 6 6"/></svg></button>
+      <button id="next" aria-label="下一帧" title="下一帧"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M14 4v12M5 4l6 6-6 6"/></svg></button>
+      <output id="time" for="seek"></output>
+      <select id="speed" aria-label="播放速度"><option value="1">原速</option><option value=".5">0.5 ×</option><option value=".25">0.25 ×</option></select>
+      <button id="sound" aria-label="声音" aria-pressed="false">静音</button>
+    </div>
+    <div class="quick" id="picks">
+      <span class="muted">快速定位</span>
+      <span class="muted">空格播放　← → 逐帧</span>
+    </div>
+  </section>
+  <aside aria-label="逐帧疑点">
+    <div class="panel">
+      <div class="title"><h2>自动发现</h2><label><input id="only" type="checkbox">仅当前帧</label></div>
+      <div id="actions" role="group" aria-label="按处理方式过滤">
+        <button data-action="all" aria-pressed="true"><strong>–</strong><small>展示疑点</small></button>
+        <button data-action="repair" aria-pressed="false"><strong>–</strong><small>已修补</small></button>
+        <button data-action="keep" aria-pressed="false"><strong>–</strong><small>保留</small></button>
+        <button data-action="review" aria-pressed="false"><strong>–</strong><small>待复核</small></button>
+      </div>
+      <div class="filters">
+        <select id="kind" aria-label="疑点类型"><option value="">全部类型</option></select>
+        <select id="order" aria-label="排列顺序"><option value="score">强度从高到低</option><option value="frame">按时间顺序</option><option value="pixels">修补像素最多</option></select>
+      </div>
+      <div id="list" aria-label="选择疑点放大查看"></div>
+      <div class="pager">
+        <button id="earlier">上一页</button><span class="muted" id="page"></span><button id="later">下一页</button>
+      </div>
+      <div id="detail" aria-live="polite">
+        <p><strong>点选疑点，放大查看</strong></p>
+        <p>框选位置来自全画面扫描，无手工指定区域。数值表示异常强度，不代表判断正确的概率。同帧相邻候选已精简，所有修补均列出。</p>
+      </div>
+    </div>
+  </aside>
+</div>
+<footer>全片自动定位，未提供无缺陷真值。疑点可能来自自然遮挡、运动或压缩。差异图显示编码前绝对差 ×6。选择已修补项可查看无损局部。预览采用同编码原片对照并再次压缩，细节请查看独立 MP4。</footer>
+</main>
+<script src="events.js"></script>
+<script>
+"use strict";
+const $ = id => document.getElementById(id);
+const kindName = {bridge:"粘连", warp:"扭曲", artifact:"伪影", gap:"缺失", occlusion:"遮挡"};
+const decision = {repair:"修补", keep:"保留", review:"复核"};
+const node = (tag, text, cls) => {
+  const elem = document.createElement(tag);
+  elem.textContent = text;
+  if (cls) elem.className = cls;
+  return elem;
+};
+const fail = text => {
+  $("message").textContent = text;
+  $("message").hidden = false;
+};
+function inspect({width:w, height:h, fps, frames, events, pairs}) {
+  const proof = new Map(pairs.map(v => [v.frame + "/" + v.box, v.png]));
+  const video = $("video"), surface = $("screen"), ctx = surface.getContext("2d");
+  const frameText = i => "F" + String(i+1).padStart(3, "0");
+  const clamp = (x, max) => Math.min(Math.max(x, 0), max);
+  const full = [0, 0, w, h];
+  const pageSize = 32;
+  let frame = 0, target = 0, layer = 1, ratio = 0, crop = full;
+  let focus = null, page = 0, action = "all", items = [];
+  const strongest = (a,b) => b.score-a.score || b.pixels-a.pixels || a.frame-b.frame;
+  const ranks = {score: strongest, frame: (a,b) => a.frame-b.frame || strongest(a,b),
+                 pixels: (a,b) => b.pixels-a.pixels || strongest(a,b)};
+  const ranked = [...events].sort(strongest);
+  const byFrame = Array.from({length:frames}, () => []);
+  for (const item of ranked) byFrame[item.frame].push(item);
+  surface.width = w;
+  surface.height = h;
+  $("meta").textContent = w + " × " + h + "　/　" + fps + " fps　/　" + frames + " 帧";
+  $("seek").max = frames;
+  $("time").textContent = "0.000 s　" + frameText(0);
+
+  // All four views come from the same decoded picture, even while scrubbing.
+  function paint() {
+    if (video.readyState < 2 || video.seeking) return;
+    if (video.videoWidth !== 2*w || video.videoHeight !== 2*h) {
+      fail("同步视频的尺寸与扫描记录不符。");
+      return;
+    }
+    const [x, y, cw, ch] = crop;
+    const boundary = Math.round(w*ratio);
+    const draw = n => ctx.drawImage(video, x+w*(n%2), y+h*Math.floor(n/2), cw, ch, 0, 0, w, h);
+    if (boundary) draw(0);
+    if (boundary < w) {
+      ctx.save();
+      ctx.beginPath();
+      ctx.rect(boundary, 0, w-boundary, h);
+      ctx.clip();
+      draw(layer);
+      ctx.restore();
+    }
+    $("message").hidden = true;
+  }
+  function setFrame(n) {
+    n = clamp(n, frames-1);
+    const changed = n !== frame;
+    frame = n;
+    $("seek").value = n+1;
+    $("time").textContent = (n/fps).toFixed(3) + " s　" + frameText(n);
+    if (changed && $("only").checked) filterList();
+    if (changed) for (const b of $("detail").querySelectorAll("button[data-frame]")) {
+      b.setAttribute("aria-current", Number(b.dataset.frame)===n);
+    }
+  }
+  function show(t) {
+    if (video.seeking || video.readyState < 2) return;
+    setFrame(Math.floor(t*fps+1e-5));
+    target = frame;
+    paint();
+  }
+  function seek(n) {
+    video.pause();
+    target = clamp(n, frames-1);
+    // Seek a fraction inside the chosen frame to avoid boundary rounding.
+    if (video.readyState >= 1) video.currentTime = (target+.2)/fps;
+  }
+  function toggle() {
+    if (!video.paused) { video.pause(); return; }
+    if (video.ended) video.currentTime = 0;
+    video.play().catch(e => {
+      if (e.name !== "AbortError") fail("无法播放同步视频，请检查 sync.mp4。");
+    });
+  }
+  function split(value) {
+    ratio = clamp(value, 1);
+    $("divider").hidden = ratio===0 || ratio===1;
+    $("divider").style.left = ratio*100 + "%";
+    $("left").hidden = ratio < .18;
+    $("right").hidden = ratio > .82;
+    $("stage").setAttribute("aria-valuenow", Math.round(ratio*100));
+    for (const b of $("sides").children) {
+      const v = Number(b.dataset.split);
+      b.setAttribute("aria-pressed", v === .5 ? ratio>0 && ratio<1 : ratio===v);
+    }
+    paint();
+  }
+  function choose(n) {
+    layer = n;
+    for (const b of $("layers").children) {
+      const active = Number(b.dataset.index) === n;
+      b.setAttribute("aria-pressed", active);
+      if (active) $("right").textContent = b.textContent;
+    }
+    split(ratio===1 ? 0 : ratio);
+  }
+  function zoom(box) {
+    if (!box) crop = full;
+    else {
+      const [x,y,bw,bh] = box;
+      // Include context and keep tiny edits legible, without changing aspect ratio.
+      const scale = Math.min(1, Math.max(112/w, 2.6*bw/w, 2.6*bh/h));
+      const cw = w*scale, ch = h*scale;
+      crop = [clamp(x+bw/2-cw/2, w-cw), clamp(y+bh/2-ch/2, h-ch), cw, ch];
+    }
+    $("reset").hidden = crop === full;
+    $("reset").textContent = "↙  全画面　" + (w/crop[2]).toFixed(1) + "×";
+    paint();
+  }
+  const stage = $("stage");
+  function slide(e) {
+    const rect = stage.getBoundingClientRect();
+    split((e.clientX-rect.left)/rect.width);
+  }
+  stage.onpointerdown = e => {
+    if (e.target === $("reset") || e.button !== 0) return;
+    stage.setPointerCapture(e.pointerId);
+    slide(e);
+  };
+  stage.onpointermove = e => { if (stage.hasPointerCapture(e.pointerId)) slide(e); };
+  $("reset").onclick = () => zoom(null);
+  for (const b of $("layers").children) b.onclick = () => choose(Number(b.dataset.index));
+  for (const b of $("sides").children) b.onclick = () => split(Number(b.dataset.split));
+  $("play").onclick = toggle;
+  $("prev").onclick = () => seek(target-1);
+  $("next").onclick = () => seek(target+1);
+  $("seek").oninput = e => seek(Number(e.target.value)-1);
+  $("speed").onchange = e => { video.playbackRate = Number(e.target.value); };
+  $("sound").onclick = () => {
+    video.muted = !video.muted;
+    $("sound").textContent = video.muted ? "静音" : "有声";
+    $("sound").setAttribute("aria-pressed", !video.muted);
+  };
+  document.onkeydown = e => {
+    if (e.target.matches("select,input") || e.metaKey || e.altKey || e.ctrlKey) return;
+    if (e.code === "Space") { e.preventDefault(); if (!e.repeat) toggle(); }
+    if (e.key === "ArrowLeft" || e.key === "ArrowRight") {
+      e.preventDefault();
+      const step = e.key === "ArrowLeft" ? -1 : 1;
+      if (e.target === stage && e.shiftKey) split(ratio+step*.05);
+      else seek(target+step);
+    }
+  };
+
+  // The event markers encode observations, not ground truth or a confidence level.
+  function timeline() {
+    const canvas = $("marks"), graph = canvas.getContext("2d");
+    canvas.width = Math.max(1200, Math.min(8192, frames*12));
+    const p = getComputedStyle(document.documentElement);
+    const style = Object.keys(decision).map(key => [key,p.getPropertyValue("--"+key)]);
+    const dx = canvas.width/frames;
+    byFrame.forEach((group, i) => {
+      style.forEach(([key,color], track) => {
+        if (group.some(e => e.action===key && (action==="all" || key===action)
+          && (!$("kind").value || e.kind===$("kind").value))) {
+          graph.fillStyle = color;
+          graph.fillRect(i*dx, 1+track*12, Math.max(1,dx-2), 9);
+        }
+      });
+    });
+  }
+  function selectEvent(e) {
+    focus = e;
+    seek(e.frame);
+    zoom(e.box);
+    choose(e.action === "repair" ? 2 : 1);
+    split(0);
+    const detail = $("detail"), head = node("div","","row");
+    detail.dataset.action = e.action;
+    head.append(node("strong",frameText(e.frame)+"　"+kindName[e.kind]+"疑点"),
+                node("span",decision[e.action]+" · 改动 "+e.pixels+" 像素"));
+    const buttons = node("div","","sources");
+    function jumpButton(n, label, follow) {
+      const b = node("button",label);
+      b.dataset.frame = n;
+      b.setAttribute("aria-current", frame===n);
+      b.onclick = follow;
+      buttons.append(b);
+    }
+    jumpButton(e.frame,"回到疑点",() => selectEvent(e));
+    if (e.donors.length) {
+      buttons.append(node("span","参考帧","muted"));
+      for (const n of e.donors) {
+        jumpButton(n,frameText(n),() => { seek(n); zoom(e.box); split(1); });
+      }
+    }
+    detail.replaceChildren(head, node("p",e.reason), buttons);
+    const data=proof.get(e.frame + "/" + e.box);
+    if (data && e.action==="repair") {
+      const img = node("img");
+      img.alt = "编码前原片、修补、绝对差值乘六";
+      img.src="data:image/png;base64,"+data;
+      detail.append(node("div","编码前　原片　 /　 修补　 /　 差异 ×6","strip"),img);
+    }
+    detail.scrollTop = 0;
+    for (const b of $("list").children) b.setAttribute("aria-current", items[Number(b.dataset.index)]===e);
+    if (matchMedia("(max-width:920px)").matches) {
+      document.querySelector(".viewer").scrollIntoView({block:"start"});
+    }
+  }
+  function listPage() {
+    const start = page*pageSize, end = Math.min(start+pageSize,items.length);
+    const list = $("list"), fragment = document.createDocumentFragment();
+    for (let i=start; i<end; i++) {
+      const e = items[i], b = node("button","","entry");
+      b.dataset.index = i;
+      b.dataset.action = e.action;
+      b.setAttribute("aria-current", e===focus);
+      b.title = e.reason;
+      b.append(node("span",frameText(e.frame),"mono"), node("span",kindName[e.kind]+"疑点"),
+               node("span",e.score.toFixed(2),"mono"), node("b",decision[e.action]));
+      b.onclick = () => selectEvent(e);
+      fragment.append(b);
+    }
+    if (!items.length) fragment.append(node("p","当前筛选没有疑点记录。","muted"));
+    list.replaceChildren(fragment);
+    list.scrollTop = 0;
+    $("earlier").disabled = !page;
+    $("later").disabled = end>=items.length;
+    $("page").textContent = (items.length ? (start+1)+"–"+end+" / "+items.length : "0") + " 条";
+  }
+  function filterList() {
+    const source = $("only").checked ? byFrame[frame] : ranked;
+    const type = $("kind").value;
+    const subset = source.filter(e => !type || e.kind===type);
+    const matches = (e, key) => key==="all" || e.action===key;
+    for (const b of $("actions").children) {
+      const key = b.dataset.action;
+      b.setAttribute("aria-pressed",key===action);
+      b.firstElementChild.textContent = subset.filter(e => matches(e,key)).length;
+    }
+    items = subset.filter(e => matches(e, action)).sort(ranks[$("order").value]);
+    page = 0;
+    listPage();
+  }
+  for (const b of $("actions").children) b.onclick = () => {
+    action = b.dataset.action;
+    filterList();
+    timeline();
+  };
+  $("only").onchange = $("order").onchange = filterList;
+  $("kind").onchange = () => { filterList(); timeline(); };
+  $("earlier").onclick = () => { page--; listPage(); };
+  $("later").onclick = () => { page++; listPage(); };
+  for (const [key,name] of Object.entries(kindName)) {
+    const subset = ranked.filter(e => e.kind===key);
+    const lead = subset.find(e=>e.action==="repair") || subset.find(e=>e.action==="review") || subset[0];
+    $("kind").add(new Option(name+" · "+subset.length, key));
+    const b = node("button",name);
+    b.disabled = !subset.length;
+    b.title = subset.length ? "查看"+name+"示例，优先展示有修补记录的疑点" : "未发现"+name+"疑点";
+    b.onclick = () => {
+      $("kind").value = key;
+      $("order").value = "score";
+      $("only").checked = false;
+      action = "all";
+      filterList();
+      timeline();
+      selectEvent(lead);
+    };
+    $("picks").insertBefore(b,$("picks").lastElementChild);
+  }
+  filterList();
+  timeline();
+  video.onerror = () => fail("无法载入视频，请保留同一文件夹内的 sync.mp4。");
+  video.onloadedmetadata = () => { if (target) seek(target); };
+  video.onplay = () => { $("play").textContent = "暂停"; };
+  video.onpause = () => { $("play").textContent = "播放"; };
+  video.onseeked = video.onloadeddata = () => show(video.currentTime);
+  if (video.requestVideoFrameCallback) {
+    function tick(_, info) {
+      if (!video.paused) show(info.mediaTime);
+      video.requestVideoFrameCallback(tick);
+    }
+    video.requestVideoFrameCallback(tick);
+  } else video.ontimeupdate = () => show(video.currentTime);
+  if (video.error) video.onerror();
+  else if (video.readyState>=2) show(video.currentTime);
+}
+if (window.INSPECT) inspect(window.INSPECT);
+else fail("未找到扫描记录，请检查同一文件夹内的 events.js。");
+</script>
+</body>
+</html>
