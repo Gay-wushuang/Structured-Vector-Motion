@@ -1,0 +1,21 @@
+﻿本机验证可选，编辑预览无需运行下列命令。
+
+解压后，在 index.html 所在文件夹打开 PowerShell。已有 Node.js 20 或更高版本即可验证所有帧，过程只读。
+node qa/check.cjs
+
+导出自己的 MP4 需要 Node.js 20+、sharp 模块和支持 libx264 的 FFmpeg。未装 sharp 时可在工作副本中使用 npm install sharp。请自行确认依赖来源。把网页的保存编辑结果放在当前目录，采用一个不存在的输出文件名。
+node src/render.cjs my-edits.json my-video.mp4
+要保留原片音轨，最后加上本机原始 MP4 的真实路径。程序核对文件摘要后才复制原音轨，示例输出本身不能作为原始输入。
+node src/render.cjs my-edits.json my-audio-video.mp4 "D:\目录\原片.mp4"
+复现全片示例时将 my-edits.json 换为 json/example.json。浏览器和独立渲染器的抗锯齿及滤镜表现可能有微小差异。
+
+工程说明
+基础帧来自上游 10ab71dd7e3c83feeffbccd9f7970ec8f78e55c9 的研究工作台，使用同一原片共 1,171 帧、15 个候选分段。压缩后的本地工作副本简化了部分微小轮廓。927–979 帧按本片专用方式细分，其中 930–976 复用此前的爱心基线并还原头像底色，周边六帧另作提取，早期遮挡和末尾小图形仍有拟合误差。其他帧提供通用色区、局部对象或字形层。选区可以覆盖任意时间内的指定位置，不代表逐物体分割、自动补背景或跨镜头身份已全部实现。
+json/handoff.json 给出帧号、原始 PTS、父层、绘制顺序、候选轨迹及示例 SVG 摘要。各帧子路径以实际 SVG 和 frames 下的数据为准。src/engine.js 处理时间与替换规则。原始 MP4 不在压缩包中。包含样片衍生数据，仅供本地研究，请勿将整包推送到公开仓库。
+本目录是独立离线编辑副本，不可直接作为 Core 文档导入。B 域状态为 REVIEW，当前没有原生运动绑定。未向 GitHub 提交 PR。
+
+12.7d 新增
+node qa/parts.cjs
+node qa/edges.cjs
+这两个测试检查层级、单独改色、轮廓导出和参数范围。工具脚本只用于研究复核。annotate_reel.py 是早期标注脚本，refine.py 以原分层渲染结果为参考，补齐可见轮廓中的小孔及遗漏。若需重建，先在 12.7c 独立副本上执行 node tools/bases.cjs，随后运行 python tools/refine.py frames base 新目录。仅把有部件的数据写到新目录。需要 sharp、Python、OpenCV、NumPy。日常编辑不需要运行。
+json/handoff.json 保存基础树及示例摘要，导出的 json/timeline.json 含手绘节点、父级及顺序，结合 edits.json 读取替换和隐藏记录。可见轮廓可能与底层分色重叠，未修改时透明。跨镜头运动绑定依旧待确认。
