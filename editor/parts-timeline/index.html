@@ -1,0 +1,87 @@
+<!doctype html><html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>全片分时替换 · SVM A</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f5f5ee;color:#172f34;font:14px/1.6 "Microsoft YaHei",sans-serif;--g:#09645a;--line:#d9e2dc}
+main{max-width:1580px;margin:auto;padding:22px 3.6vw}header,nav,.row,.line,.modes{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+header,.line{justify-content:space-between}h1{font-size:29px;letter-spacing:.5px;margin:2px 0}h2{font-size:16px;margin:0}small,.muted,footer{font-size:13px;color:#55706d}.tag{color:#076258;font:700 13px monospace;letter-spacing:1px}
+button,select,input,.btn{font:inherit;color:inherit;border:1px solid #cfdad5;border-radius:8px;padding:7px 11px;background:#fff;min-width:0;max-width:100%;cursor:pointer}
+button:hover,.btn:hover{border-color:var(--g);background:#ebf5f1}.on,.primary,.on:hover,.primary:hover{background:var(--g);color:white;border-color:var(--g)}
+input[type=number]{cursor:text;width:98px;font-variant-numeric:tabular-nums}input[type=color]{padding:2px;width:50px;height:35px}input{accent-color:var(--g)}input[type=range]{padding:0;width:100%;margin:0}
+.grid{display:grid;grid-template-columns:minmax(0,1fr) 366px;align-items:start;gap:16px;margin-top:17px}section,aside{background:white;border:1px solid var(--line);border-radius:14px;overflow:hidden}
+aside,.panel{padding:16px}.panel{margin-top:13px}.status{background:#162f37;color:white;padding:9px 16px;font-variant-numeric:tabular-nums}
+#art{width:100%;aspect-ratio:16/9;position:relative;overflow:hidden;background:#fff;cursor:crosshair;touch-action:none;user-select:none}#art svg{display:block;width:100%;height:auto}#rect{position:absolute;pointer-events:none;border:2px dashed white;outline:2px solid #008575;background:#55dfc32a}
+.pad{padding:13px 16px}.time{font:600 13px monospace}.ruler{position:relative;height:10px;display:flex;gap:1px;margin:8px 0}.ruler i{background:#cedfd9;border-radius:2px}.ruler i.here{background:#066456}#band{position:absolute;top:-3px;bottom:-3px;border:2px solid #dd9239;border-radius:3px;pointer-events:none}
+nav button,.small,.pad button{padding:5px 9px;font-size:13px}nav{margin-top:10px}.modes{margin:9px 0}.modes button{flex:1;font-size:13px;padding:6px;white-space:nowrap}
+aside>div{margin-top:9px}aside>div:first-child{margin-top:0}hr{border:0;border-top:1px solid var(--line);margin:14px 0}#apply{width:100%;margin-top:13px}
+a{color:var(--g)}#hint{color:#285e55;background:#edf5f1;border-radius:8px;padding:9px 11px;font-size:13px}#ops{max-height:226px;overflow:auto;margin-top:10px}
+.op{padding:7px 1px;border-top:1px solid #e7eeeb;display:flex;gap:8px;align-items:center}.op b{flex:1;font-size:13px}.op button{padding:4px 8px;font-size:13px}.op i{width:14px;height:14px;border-radius:4px;flex-shrink:0}
+#msg{padding:12px 0;color:#096156;font-weight:600}footer{margin-top:9px}button:disabled{opacity:.48}select{width:100%}[hidden]{display:none!important}.w{flex:1}.col{display:grid;grid-template-columns:1fr 1fr;gap:10px}.col input{width:100%;display:block;margin-top:3px}.warning{color:#915113}
+@media(max-width:1030px){.grid{grid-template-columns:1fr}main{padding:15px}aside{grid-row:2}h1{font-size:24px}}
+#trace{position:absolute;inset:0;pointer-events:none}#crumb,#nearby{gap:4px;margin:7px 0}#crumb button{font-weight:600;color:var(--g);background:#e5f3ee;border:0;padding:4px 8px}#crumb button:last-child{background:var(--g);color:white}#nearby button{padding:3px 8px;font-size:13px}#target{font-size:13px}#pathName{width:100%;cursor:text;margin:6px 0}summary{color:#355956;cursor:pointer;font-size:13px}details{margin-top:7px}#stage.pickcolor [data-region]{pointer-events:none!important}#stage.sel [data-hl]{stroke:#18d7bd!important;stroke-width:2.8px!important;stroke-dasharray:7 3;stroke-linejoin:round}#stage.sel [data-hl]{paint-order:stroke fill}#hits{letter-spacing:0}.muted{line-height:1.55}#msg{padding:8px 0}aside{font-size:13px}aside hr{margin:10px 0}#art.drawing{outline:3px solid #fdaf21;outline-offset:-3px}
+</style>
+<link rel="stylesheet" href="src/inspector.css"><link rel="stylesheet" href="src/timeline.css">
+<main class="simpleMode">
+<header><div><span class="tag">SVM　/　A 域　·　12.7e　/　部件编辑研究版</span><h1>按部件和时间编辑</h1></div>
+<div class="row"><button id="undo">撤销</button><label class="btn">载入编辑<input id="file" hidden type="file" accept=".json"></label><button id="save">保存编辑</button><button id="single">本帧 SVG</button><button id="zip" class="primary">导出 SVG 序列</button></div></header>
+<div class="grid"><div>
+<section><div class="status line"><b id="mode">矢量预览</b><span id="stat">正在加载本地帧…</span></div>
+<div id="art"><div id="stage"></div><svg id="trace" viewBox="0 0 1280 720"></svg><div id="rect" hidden></div></div>
+<div class="pad"><div class="line"><div class="row"><button id="play" class="primary">▶ 预览</button><button id="back">←</button><button id="next">→</button><span class="time" id="clock"></span> <label title="只在橙色编辑范围内循环预览"><input type="checkbox" id="loop">区间循环</label></div>
+<div class="row"><button id="compare">查看改前</button><label>跳至 <input type="number" id="seek" min="0" step="0.1" value="0"> 秒</label><button id="go">定位</button></div></div>
+<div class="timeline">
+<div class="toolrow">
+<div class="toolbar"><select id="sceneList" aria-label="选择分段"></select><button id="prevShot" aria-label="上一段" title="上一段">‹</button><button id="nextShot" aria-label="下一段" title="下一段">›</button></div>
+<div class="toolbar">
+<div class="follow" role="group" aria-label="点击分段的行为"><button id="follow" aria-pressed="true">点段即编辑</button><button id="browse" aria-pressed="false">仅预览</button></div>
+<button id="lock" aria-pressed="false" title="固定编辑区起止时间，仍可浏览其他画面"><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><rect x="3.5" y="8.5" width="13" height="9.5" rx="2"/><path d="M6 8V6a4 4 0 0 1 8 0" /><path class="bolt" d="M14 5v4"/><path d="M10 12v2"/></svg><span>锁定编辑区</span></button>
+</div></div>
+<div class="trackGrid">
+<b class="trackTitle">当前分段</b><div class="trackBox"><div id="shots" role="group" aria-label="点击分段"></div><div id="needle"></div></div>
+<b class="trackTitle amber">编辑范围</b><div class="trackBox" id="workTrack"><div id="band"><button id="trimA" aria-label="调整编辑起点" title="拖动或按方向键调整起点"></button><span id="length"></span><button id="trimB" aria-label="调整编辑终点" title="拖动或按方向键调整终点"></button></div></div>
+<label for="slider" class="trackTitle grey">播放位置</label><div><input type="range" id="slider" min="0" max="1170" step="1" value="24" aria-label="逐帧浏览"><div id="ticks"></div></div>
+</div>
+<div class="legend"><span id="playingRange"></span><span id="editingRange"></span><button id="returnRange" hidden>返回编辑区</button></div>
+</div>
+<div class="shortcuts"><b>部件定位</b><nav id="jumps"></nav></div><div class="muted shortcutSetting"><label><input type="checkbox" id="sync" checked> 点部件快捷键时匹配出现时段</label><span id="lockHint"></span></div></div></section>
+<section class="panel"><div class="line"><h2>编辑记录　<span id="count"></span></h2><div class="row"><button id="demo" class="small">载入全片示例</button><button id="clear" class="small">清空编辑</button></div></div><div id="ops"></div></section>
+</div>
+<aside aria-label="编辑面板">
+<div id="level" role="group" aria-label="侧栏模式">
+<button id="simple" aria-pressed="true"><svg viewBox="0 0 20 20"><path d="m3 3 13 6-6 1-1 6Z"/><path d="m11 11 5 5"/></svg>小白模式</button>
+<button id="pro" aria-pressed="false"><svg viewBox="0 0 20 20"><path d="M2 6h4m4 0h8M2 14h9m4 0h3"/><circle cx="8" cy="6" r="2"/><circle cx="13" cy="14" r="2"/></svg>专业模式</button>
+</div><section class="block">
+<div class="line"><h2><svg aria-hidden="true" viewBox="0 0 24 24" stroke="currentColor" fill="none" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg><span id="timeTitle">修改哪一段</span></h2><span id="duration" class="fps"></span></div>
+<div class="col"><label>开始<input type="number" min="0" step="any" id="a" value="0.533"><em>秒</em></label><label>结束（不含）<input type="number" min="0" step="any" id="b" value="1.9"><em>秒</em></label></div>
+<div id="frameControls" class="proOnly">
+<div class="col"><label>入点 · 帧<input id="inFrame" type="number" min="0" step="1"></label><label>出点 · 含本帧<input id="outFrame" type="number" min="0" step="1"></label></div>
+<div class="line"><span id="timecode"></span><span id="rate"></span></div></div>
+<div class="quick"><button class="small" id="ina">设为起点</button><button class="small" id="outb">结束于本帧</button><button class="small" id="shot">本段</button><button class="small" id="whole">全片</button></div>
+<div id="scope" class="muted"></div><div id="guide" class="basicOnly"></div></section><section class="block"><div class="line"><h2><svg aria-hidden="true" viewBox="0 0 24 24" stroke="currentColor" fill="none" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="m3 7 9-4 9 4-9 4zM3 12l9 4 9-4M3 17l9 4 9-4"/></svg><span id="objTitle">修改哪个部件</span></h2><span id="hits"></span></div>
+<div class="modes"><button data-m="layer" class="on">部件</button><button data-m="color">颜色</button><button data-m="box">框选</button></div>
+<div id="layerpanel"><div class="pathbox"><div id="crumb" class="row"></div><button id="allparts" title="列出全部部件" aria-label="列出全部部件"><svg aria-hidden="true" viewBox="0 0 24 24" stroke="currentColor" fill="none" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg></button></div>
+<div id="finder" hidden><input id="search" type="search" aria-label="搜索当前帧部件" placeholder="搜索当前帧部件…" autocomplete="off"><select size="5" aria-label="部件路径" id="target"></select></div>
+<div id="nearby" class="row"></div>
+<div class="line"><label><input type="checkbox" id="outline" checked> 显示轮廓</label><button id="fit" class="small">匹配出现时段</button></div>
+<div class="proOnly" id="metadata"></div><div id="extras"><details id="drawpanel"><summary>手绘部件</summary>
+<div class="muted">填入路径后点「开始描点」，在画面依次点出边界。轮廓在选定时段内位置固定，保存后可选中改色。</div>
+<input id="pathName" type="text" placeholder="服装 / 衣领 / 纽扣" maxlength="100">
+<div class="row"><button id="draw" class="small">开始描点</button><button id="pop" class="small">退一点</button><button id="done" class="small">保存轮廓</button><button id="cancel" class="small">取消</button></div>
+</details>
+<details id="expert"><summary>图层与轨迹</summary><label><input type="checkbox" id="advanced"> 显示底层分色数据</label>
+<div class="row"><label><input type="checkbox" id="track" checked> 限当前候选轨迹</label><button class="small" id="pick">选当前填色</button></div></details></div></div>
+<div id="colorpanel" class="row" hidden>原色<input type="color" id="sample" value="#df093b"> 容差<input type="number" id="tol" min="0" max="442" value="46"></div>
+<div id="boxpanel" hidden><div id="dims" class="muted">在画面上拖出矩形</div>
+<div class="row"><label><input type="checkbox" id="cover" checked> 先铺底色</label><input type="color" id="matte" value="#ffffff"></div></div>
+<div id="hint"></div><div id="notice" role="status"></div></section><section class="block"><h2><svg aria-hidden="true" viewBox="0 0 24 24" stroke="currentColor" fill="none" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7l9-4 5 10-9 4zM12 5 9 1M7 13h10M19 15c-4 5-2 7 0 7s4-2 0-7Z"/></svg><span id="styleTitle">怎么修改</span></h2>
+<div class="row" id="styling"><select class="w" id="op" aria-label="动作"></select><div id="newcolor"><input type="color" id="color" value="#008c81" aria-label="新颜色"><input type="text" id="hex" spellcheck="false" maxlength="7" aria-label="颜色十六进制值" value="#008C81"></div></div>
+<div id="swatches" aria-label="快捷配色"></div>
+<div id="seam"><div class="line"><label for="edge">边缘补偿</label><output id="amount" for="edge">1.5 px</output></div>
+<input type="range" id="edge" min="0" max="3" step="0.25" value="1.5" aria-label="边缘补偿像素"></div>
+<div id="customrow" hidden><label class="btn small">选择 SVG<input type="file" hidden id="custom" accept=".svg"></label> <small id="asset">单色路径图标</small></div>
+<div id="shift" hidden><small id="explain"></small><div class="col"><label>水平 px<input type="number" id="dx" value="0"></label><label>垂直 px<input type="number" id="dy" value="0"></label></div></div>
+<div id="applyScope"></div><button class="primary" id="apply">应用到所选时段</button>
+<div id="msg" role="status"></div>
+<label><input type="checkbox" id="only"> 仅导出所选时段</label>
+</section></aside></div>
+<footer>本地工作副本 · 只读原始帧 · 区间按每帧起始时间计算。预览按设备速度逐帧播放，不含声音。部件名称为本片候选标注，未分离处支持手动描点，隐藏后可能露出简化底板。保存编辑后可继续修改，导出整段视频见 START.txt。</footer></main>
+<script src="src/movie.js"></script><script src="src/engine.js"></script><script src="src/zip.js"></script><script src="src/coverage.js"></script><script src="src/ui.js"></script><script src="src/timeline.js"></script></html>

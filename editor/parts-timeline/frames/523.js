@@ -1,0 +1,1 @@
+acceptFrame({"i":523,"layers":[["plate","底色","",[["#fefdfe","M0 0L1280 0L1280 720L0 720Z"]]],["lights","高光色区","",[["#f6fbfb","@mjPUCg8MARIlBBEDEQknEwCEArcFBwQBDhkIHQAZBwENBwMPAAcDAA=="],["#fcfef3","M772 412L778.5 412.5L776.5 411Z"]]]]})

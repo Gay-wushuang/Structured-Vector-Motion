@@ -1,0 +1,24 @@
+{
+  "schema": "a-range/1",
+  "source": "a35b04dc0c63ed663b194c7c75d58045ef1e6faaaea5c19d98eb3b422bddd7ed",
+  "edits": [
+    {
+      "a": 10,
+      "b": 15,
+      "id": "*",
+      "box": [
+        120,
+        140,
+        110,
+        70
+      ],
+      "dx": 65,
+      "dy": 13,
+      "op": "star",
+      "color": "#ee5522",
+      "matte": "#ffffff",
+      "cover": true,
+      "label": "区间检验 · 白底星形"
+    }
+  ]
+}
